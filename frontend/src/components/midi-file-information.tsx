@@ -38,22 +38,22 @@ export function MidiFileInformation({ slug, stored, metadata, redistributionProh
     {versions.map(({ key, file, details, source }) => {
       const filename = file?.original_filename ?? details?.filename ?? source?.name;
       const tooltipId = `midi-file-download-${key}`;
-      return <div key={key} className="min-w-0 rounded-sm border border-line p-4 sm:p-5">
-        <dl className="space-y-3">
-          <div><dt className="text-muted">文件名</dt><dd className="min-w-0 font-semibold [overflow-wrap:anywhere]">{filename}</dd></div>
-          {details?.format && <div><dt className="text-muted">格式</dt><dd>{details.format}</dd></div>}
-          {details?.duration && <div><dt className="text-muted">时长</dt><dd>{details.duration}</dd></div>}
-          {details?.tracks && details.tracks !== "—" && <div><dt className="text-muted">MIDI 轨数</dt><dd>{details.tracks}</dd></div>}
-          {details?.verification && <div><dt className="text-muted">核验结果</dt><dd>{details.verification}</dd></div>}
-          <div><dt className="text-muted">SHA-256</dt><dd className="min-w-0 break-all font-mono text-xs">{file?.sha256 ?? details?.sha256 ?? source?.digest}</dd></div>
-          {file?.discovered_at && <div><dt className="text-muted">发现时间</dt><dd>{dateLabel(file.discovered_at)}</dd></div>}
+      return <div key={key} className="min-w-0 border border-line border-t-2 border-t-foreground bg-surface p-4 shadow-xs sm:p-5">
+        <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+          <div className="sm:col-span-2"><dt className="text-xs text-muted">文件名</dt><dd className="mt-0.5 min-w-0 font-mono text-sm font-semibold text-foreground [overflow-wrap:anywhere]">{filename}</dd></div>
+          {details?.format && <div><dt className="text-xs text-muted">格式</dt><dd className="mt-0.5">{details.format}</dd></div>}
+          {details?.duration && <div><dt className="text-xs text-muted">时长</dt><dd className="mt-0.5 font-mono">{details.duration}</dd></div>}
+          {details?.tracks && details.tracks !== "—" && <div><dt className="text-xs text-muted">MIDI 轨数</dt><dd className="mt-0.5 font-mono">{details.tracks}</dd></div>}
+          {details?.verification && <div><dt className="text-xs text-muted">核验结果</dt><dd className="mt-0.5">{details.verification}</dd></div>}
+          {file?.discovered_at && <div><dt className="text-xs text-muted">发现时间</dt><dd className="mt-0.5 font-mono">{dateLabel(file.discovered_at)}</dd></div>}
+          <div className="sm:col-span-2"><dt className="text-xs text-muted">SHA-256 校验值</dt><dd className="mt-1 min-w-0 break-all border border-line/70 bg-wash/60 px-2.5 py-1.5 font-mono text-xs text-foreground">{file?.sha256 ?? details?.sha256 ?? source?.digest}</dd></div>
         </dl>
         {source ? <MidiDownload slug={slug} id={key} filename={filename ?? source.name} staffFile={source} /> : file?.download_available === true
           ? <MidiDownload slug={slug} id={file.id} filename={file.original_filename} />
           : <div className="group mt-5 w-fit max-w-full space-y-2">
             <button type="button" aria-disabled="true" aria-describedby={tooltipId}
-              className="cursor-not-allowed rounded-sm border border-line bg-neutral-100 px-4 py-2 text-sm text-neutral-600">下载文件</button>
-            <p id={tooltipId} role="tooltip" className="hidden text-sm text-muted group-hover:block group-focus-within:block">{unavailableReason}</p>
+              className="cursor-not-allowed border border-line bg-wash px-4 py-2 text-sm text-muted">下载文件</button>
+            <p id={tooltipId} role="tooltip" className="hidden text-xs text-muted group-hover:block group-focus-within:block">{unavailableReason}</p>
           </div>}
       </div>;
     })}

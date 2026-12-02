@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.9.0",
+    "date": "2026-12-02",
+    "title": "页面视觉升级与全站 SEO 优化",
+    "changes": [
+      "统一纸质与活版印刷视觉体系，升级粘性刊头导航、四栏页脚版权页、首页馆藏统计带与公告栏卡片，优化目录表格、寻回进度条、人物卡片、详情页与分享卡片排版。",
+      "全站补齐 OpenGraph、Twitter 卡片、Web App Manifest、面包屑导航与结构化数据（CollectionPage、ProfilePage、AboutPage 及增强版 MusicComposition / Article），为筛选与翻页参数自动设置防重复收录规则并更新 robots.txt。"
+    ]
+  },
+  {
     "version": "0.8.6",
     "date": "2026-11-24",
     "title": "LostMidi 目录与下载更新",

@@ -47,7 +47,7 @@ export function breadcrumbList(crumbs: Crumb[], origin?: string) {
   };
 }
 
-/** 档案文章：Article + 关联实体，供 Bing 识别作者、发布时间与主题。 */
+/** 档案文章：Article + 关联实体，供搜索引擎识别作者、发布时间与主题。 */
 export function articleSchema(input: {
   origin?: string; path: string; title: string; description: string; siteName: string;
   authorUsername: string; published?: string | null; modified?: string | null; about?: EntityRef[];
@@ -60,6 +60,7 @@ export function articleSchema(input: {
     description: input.description || undefined,
     inLanguage: SCHEMA_LANGUAGE,
     url: url ?? undefined,
+    image: absoluteUrl(`${input.path}/opengraph-image`, input.origin) ?? undefined,
     mainEntityOfPage: url ? { "@type": "WebPage", "@id": url } : undefined,
     datePublished: dateOnly(input.published),
     dateModified: dateOnly(input.modified),
@@ -77,6 +78,7 @@ export function musicCompositionSchema(input: {
   origin?: string; path: string; title: string; description?: string; identifier: string;
   dateCreated?: string | null; dateModified?: string | null;
   composers: EntityRef[]; contributors: EntityRef[]; dataset?: string | null;
+  license?: string | null; copyrightHolder?: string | null; keywords?: string[]; sameAs?: string[];
 }) {
   const url = absoluteUrl(input.path, input.origin);
   return {
@@ -86,29 +88,94 @@ export function musicCompositionSchema(input: {
     description: input.description || undefined,
     inLanguage: SCHEMA_LANGUAGE,
     url: url ?? undefined,
+    mainEntityOfPage: url ? { "@type": "WebPage", "@id": url } : undefined,
+    image: absoluteUrl(`${input.path}/opengraph-image`, input.origin) ?? undefined,
     identifier: input.identifier,
     dateCreated: dateOnly(input.dateCreated),
     dateModified: dateOnly(input.dateModified),
     composer: input.composers.length ? input.composers.map(ref => refNode("Person", ref, input.origin)) : undefined,
     creator: input.contributors.length ? input.contributors.map(ref => refNode("Person", ref, input.origin)) : undefined,
+    license: input.license || undefined,
+    copyrightHolder: input.copyrightHolder ? { "@type": "Person", name: input.copyrightHolder } : undefined,
+    keywords: input.keywords?.length ? input.keywords : undefined,
+    sameAs: input.sameAs?.length ? input.sameAs : undefined,
     isPartOf: input.dataset ? { "@id": input.dataset } : input.origin ? { "@id": datasetId(input.origin) } : undefined,
   };
 }
 
-/** 人物档案：Person，历史昵称与外部主页分别用 alternateName / sameAs 表达。 */
+/** 人物档案：ProfilePage + Person，历史昵称与外部主页分别用 alternateName / sameAs 表达。 */
 export function personSchema(input: {
   origin?: string; publicId: string; name: string; description: string;
-  aliases?: string[]; sameAs?: string[];
+  aliases?: string[]; sameAs?: string[]; dateModified?: string | null;
 }) {
+  const url = absoluteUrl(`/people/${input.publicId}`, input.origin);
   return {
     "@context": "https://schema.org",
-    "@type": "Person",
-    name: input.name,
-    description: input.description || undefined,
+    "@type": "ProfilePage",
+    url: url ?? undefined,
     inLanguage: SCHEMA_LANGUAGE,
-    url: absoluteUrl(`/people/${input.publicId}`, input.origin) ?? undefined,
-    alternateName: input.aliases?.length ? input.aliases : undefined,
-    sameAs: input.sameAs?.length ? input.sameAs : undefined,
+    dateModified: dateOnly(input.dateModified),
+    isPartOf: input.origin ? { "@id": webSiteId(input.origin) } : undefined,
+    mainEntity: {
+      "@type": "Person",
+      "@id": url ? `${url}#person` : undefined,
+      name: input.name,
+      description: input.description || undefined,
+      url: url ?? undefined,
+      image: absoluteUrl(`/people/${input.publicId}/opengraph-image`, input.origin) ?? undefined,
+      alternateName: input.aliases?.length ? input.aliases : undefined,
+      sameAs: input.sameAs?.length ? input.sameAs : undefined,
+    },
+  };
+}
+
+/** 目录与集合页：CollectionPage + 可选 ItemList。 */
+export function collectionPageSchema(input: {
+  origin?: string; path: string; name: string; description: string; items?: EntityRef[];
+}) {
+  const url = absoluteUrl(input.path, input.origin);
+  return {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: input.name,
+    description: input.description,
+    url: url ?? undefined,
+    inLanguage: SCHEMA_LANGUAGE,
+    isPartOf: input.origin ? { "@id": webSiteId(input.origin) } : undefined,
+    mainEntity: input.items?.length ? {
+      "@type": "ItemList",
+      itemListElement: input.items.map((item, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        name: item.name,
+        url: absoluteUrl(item.path, input.origin) ?? undefined,
+      })),
+    } : undefined,
+  };
+}
+
+/** 关于页面：AboutPage + Organization。 */
+export function aboutPageSchema(input: {
+  origin?: string; siteName: string; description: string; emails?: string[];
+}) {
+  const url = absoluteUrl("/about", input.origin);
+  return {
+    "@context": "https://schema.org",
+    "@type": "AboutPage",
+    name: `关于 ${input.siteName}`,
+    description: input.description,
+    url: url ?? undefined,
+    inLanguage: SCHEMA_LANGUAGE,
+    isPartOf: input.origin ? { "@id": webSiteId(input.origin) } : undefined,
+    mainEntity: {
+      "@type": "Organization",
+      name: input.siteName,
+      url: input.origin ? `${input.origin}/` : undefined,
+      description: input.description,
+      contactPoint: input.emails?.length
+        ? input.emails.map(email => ({ "@type": "ContactPoint", contactType: "archive stewardship", email }))
+        : undefined,
+    },
   };
 }
 

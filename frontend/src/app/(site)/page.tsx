@@ -42,14 +42,17 @@ export async function generateMetadata(): Promise<Metadata> {
     alternates: { canonical: "/" },
     keywords: homeKeywords,
     openGraph: { type: "website", title, description, siteName: site.name, locale: "zh_CN", url: origin ? `${origin}/` : undefined, images: siteOgImage(title) },
-    twitter: { card: "summary_large_image", title, description },
+    twitter: { card: "summary_large_image", title, description, images: ["/opengraph-image"] },
   };
 }
 
 function Saying({ value }: { value: string }) {
   const parts = value.split(" | ");
   const sourced = parts.length === 3 && /^BV[0-9A-Za-z]{10}$/.test(parts[2]);
-  return <aside className="saying"><span>一言</span> {sourced ? <>{parts[0]} <a className="archive-link ml-2 inline-block text-xs" href={`https://www.bilibili.com/video/${parts[2]}/`} target="_blank" rel="noopener noreferrer">{parts[1]} ↗</a></> : value}</aside>;
+  return <aside className="saying" aria-label="档案一言">
+    <span className="saying-badge">一言</span>
+    <span>{sourced ? <>{parts[0]} <a className="archive-link ml-2 inline-block text-xs" href={`https://www.bilibili.com/video/${parts[2]}/`} target="_blank" rel="noopener noreferrer">{parts[1]} ↗</a></> : value}</span>
+  </aside>;
 }
 
 export default async function Home() {
@@ -84,36 +87,70 @@ export default async function Home() {
       },
     ],
   } : null;
+
   return <>
     {structuredData && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structuredData) }} />}
     <section className="front-mast" aria-labelledby="archive-title">
-      <div><h1 id="archive-title">寻回音乐档案</h1>
-        <p>旧网站、同人游戏和私人收藏里留下的 MIDI。</p></div>
-      <ArchiveSearch />
+      <div className="front-mast-copy">
+        <p className="eyebrow">早期网络 MIDI 数字档案馆</p>
+        <h1 id="archive-title">寻回音乐档案</h1>
+        <p>收录散落在旧网站、同人游戏、论坛附件与私人收藏里的早期 MIDI，逐条记录署名、来源与寻回经过。</p>
+      </div>
+      <div className="front-mast-search">
+        <ArchiveSearch />
+        <nav className="hero-links" aria-label="快捷入口">
+          <Link href="/midis">MIDI 目录 →</Link>
+          <Link href="/people">人物索引</Link>
+          <Link href="/recovery">寻回进度</Link>
+          <Link href="/map">关系图谱</Link>
+        </nav>
+      </div>
     </section>
+
+    {stats && <dl className="collection-strip" aria-label="馆藏统计">
+      <div><dt><Link href="/midis">MIDI 档案</Link></dt><dd>{stats.entries.toLocaleString("zh-CN")}</dd></div>
+      <div><dt><Link href="/people">作者与人物</Link></dt><dd>{stats.people.toLocaleString("zh-CN")}</dd></div>
+      <div><dt><Link href="/map?by=source">历史来源</Link></dt><dd>{stats.sources.toLocaleString("zh-CN")}</dd></div>
+      <div><dt><Link href="/overview">关联文件</Link></dt><dd>{stats.files.toLocaleString("zh-CN")}</dd></div>
+    </dl>}
+
     {desk?.sayings.length ? <Saying value={desk.sayings[randomInt(desk.sayings.length)]} /> : null}
+
     <div className="edition-grid">
-      <section aria-labelledby="recent-heading"><div className="section-heading"><h2 id="recent-heading">近期修订</h2><Link href="/midis">翻阅目录 →</Link></div>
-        {overview ? <EntryActivity entries={recent} empty="暂未收录作品。" /> : <p role="status">馆藏数据暂时无法读取，请稍后刷新。</p>}
+      <section aria-labelledby="recent-heading">
+        <div className="section-heading"><h2 id="recent-heading">近期修订</h2><Link href="/midis">翻阅全部目录 →</Link></div>
+        {overview ? <EntryActivity entries={recent} empty="暂未收录作品。" /> : <p role="status" className="py-6 text-sm text-muted">馆藏数据暂时无法读取，请稍后刷新。</p>}
       </section>
       <aside className="edition-margin">
-        <section><h2>公告栏</h2>
-          {desk ? desk.announcements.length ? desk.announcements.map((n,i) => <details key={n.id} open={i===0}>
-            <summary>{n.title}</summary><p className="whitespace-pre-wrap">{n.body}</p><small>{n.author} · {n.published_at.slice(0,10)}</small>
+        <section className="edition-margin-card" aria-labelledby="bulletin-heading">
+          <h2 id="bulletin-heading">公告栏</h2>
+          {desk ? desk.announcements.length ? desk.announcements.map((n, i) => <details key={n.id} open={i === 0}>
+            <summary>{n.title}</summary>
+            <p className="whitespace-pre-wrap">{n.body}</p>
+            <small>{n.author} · {n.published_at.slice(0, 10)}</small>
           </details>) : <p>眼下还没有新公告。站内有变动时，会在这里通知。</p> : <p>公告暂时无法读取。</p>}
         </section>
-        {stats && <p className="edition-ledger">{stats.entries} 部作品 · {stats.people} 位人物<br/><Link className="archive-link" href="/overview">馆藏总览 ↗</Link></p>}
+        <div className="edition-ledger-card">
+          <p className="font-medium text-foreground">探索与参与</p>
+          <p className="mt-1.5">
+            {stats ? <>已归档 <strong className="font-semibold text-foreground">{stats.statuses.archived.toLocaleString("zh-CN")}</strong> 部 · 验证中 <strong className="font-semibold text-foreground">{stats.statuses.verifying.toLocaleString("zh-CN")}</strong> 部 · 待寻回 <strong className="font-semibold text-foreground">{stats.statuses.lost.toLocaleString("zh-CN")}</strong> 部。</> : "按作者、来源与寻回状态梳理散落的早期网络 MIDI。"}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs">
+            <Link className="archive-link" href="/overview">馆藏总览 →</Link>
+            <Link className="archive-link" href="/recovery">寻回进度 →</Link>
+            <Link className="archive-link" href="/about#join">提供线索 ↗</Link>
+          </div>
+        </div>
       </aside>
     </div>
-    {overview && <>
-      <Suspense fallback={null}><RecentArticles /></Suspense>
-    </>}
+
+    {overview && <Suspense fallback={null}><RecentArticles /></Suspense>}
   </>;
 }
 
 async function RecentArticles() {
   let articles;
-  try { articles = await getArticles(1, 2); }
+  try { articles = await getArticles(1, 4); }
   catch (error) { if (error instanceof ApiError) return null; throw error; }
   if (!articles.data.length) return null;
   return <section className="landing-articles" aria-labelledby="article-heading">

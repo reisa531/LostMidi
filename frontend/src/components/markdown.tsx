@@ -34,7 +34,7 @@ export function Markdown({ source, className = "" }: { source: string; className
   const renderHeading = (level: 1 | 2 | 3 | 4 | 5 | 6, children: ReactNode) => {
     const Tag = `h${level}` as const;
     const id = headings[headingIndex++]?.id;
-    return <Tag id={id} className={`scroll-mt-8 font-serif text-foreground ${level < 3 ? "text-2xl" : "text-lg font-semibold"}`}>{children}</Tag>;
+    return <Tag id={id} className={`scroll-mt-20 font-serif text-foreground ${level < 3 ? "mt-7 border-b border-line/70 pb-2 text-2xl font-bold" : "mt-5 text-lg font-semibold"}`}>{children}</Tag>;
   };
   return <div className={`markdown-body min-w-0 space-y-4 leading-8 ${className}`}>
     <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSanitize]} components={{
@@ -46,16 +46,16 @@ export function Markdown({ source, className = "" }: { source: string; className
         if (video && href) return <BilibiliVideo source={video} link={href} />;
         return <a href={href} {...(href?.startsWith("/") || href?.startsWith("#") ? {} : { rel: "noopener noreferrer", target: "_blank" })} className="archive-link">{children}</a>; },
       img: () => null,
-      table: ({ children }) => <div className="max-w-full overflow-x-auto"><table className="w-full border-collapse text-left text-sm">{children}</table></div>,
-      th: ({ children }) => <th className="border border-line bg-white/70 px-3 py-2">{children}</th>,
-      td: ({ children }) => <td className="border border-line px-3 py-2">{children}</td>,
-      ul: ({ children }) => <ul className="list-disc space-y-1 pl-6">{children}</ul>,
-      ol: ({ children }) => <ol className="list-decimal space-y-1 pl-6">{children}</ol>,
-      blockquote: ({ children }) => <blockquote className="border-l-4 border-line pl-4 text-muted">{children}</blockquote>,
-      pre: ({ children }) => <pre className="max-w-full overflow-x-auto rounded bg-wash p-4 font-mono text-sm">{children}</pre>,
+      table: ({ children }) => <div className="my-5 max-w-full overflow-x-auto border border-line bg-surface"><table className="w-full border-collapse text-left text-sm">{children}</table></div>,
+      th: ({ children }) => <th className="border-b border-line bg-wash px-3.5 py-2.5 font-semibold text-foreground">{children}</th>,
+      td: ({ children }) => <td className="border-t border-line/70 px-3.5 py-2.5">{children}</td>,
+      ul: ({ children }) => <ul className="list-disc space-y-1.5 pl-6 marker:text-accent">{children}</ul>,
+      ol: ({ children }) => <ol className="list-decimal space-y-1.5 pl-6 marker:text-accent">{children}</ol>,
+      blockquote: ({ children }) => <blockquote className="border-l-4 border-accent/65 bg-surface/80 py-2.5 pl-4 pr-3 text-muted">{children}</blockquote>,
+      pre: ({ children }) => <pre className="max-w-full overflow-x-auto border border-line bg-wash/80 p-4 font-mono text-xs leading-6">{children}</pre>,
       code: ({ children, className: codeClass }) => codeClass
-        ? <code className="font-mono text-sm">{children}</code>
-        : <code className="rounded bg-wash px-1">{children}</code>,
+        ? <code className="font-mono text-xs">{children}</code>
+        : <code className="border border-line/60 bg-wash/75 px-1.5 py-0.5 font-mono text-[0.85em]">{children}</code>,
     }}>{normalizeHeadings(source)}</ReactMarkdown>
   </div>;
 }

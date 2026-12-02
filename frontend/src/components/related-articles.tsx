@@ -16,10 +16,12 @@ export async function RelatedArticlesFor({ kind, id }: { kind: "midi" | "person"
 
 export function RelatedArticles({ articles, moreHref }: { articles: ArticlePage; moreHref?: string }) {
   if (!articles.total) return null;
-  return <section className="border-t border-line pt-7"><h2 className="mb-4 font-serif text-2xl">相关文章 <span className="text-sm text-muted">{articles.total}</span></h2>
-    <ul className="space-y-3">{articles.data.map(article => <li key={article.id} className="rounded-lg border border-line bg-white/70 p-4">
-      <Link href={`/articles/${article.id}`} className="archive-link font-medium">{article.title}</Link>
-      <p className="mt-1 text-xs text-muted">{article.updated_at.slice(0, 10)} · {article.author_username}</p>
-    </li>)}</ul>{moreHref && articles.total > articles.pageSize && <Link href={moreHref} className="mt-4 inline-block archive-link">查看全部相关文章 →</Link>}
+  return <section className="border-t border-line pt-7">
+    <h2 className="mb-4 font-serif text-2xl font-bold">相关文章 <span className="font-mono text-sm font-normal text-muted">({articles.total})</span></h2>
+    <ul className="space-y-2.5">{articles.data.map(article => <li key={article.id} className="border border-line bg-surface p-4 shadow-xs transition hover:border-accent">
+      <Link href={`/articles/${article.id}`} className="archive-link font-serif text-base font-semibold">{article.title}</Link>
+      <p className="mt-1.5 font-mono text-xs text-muted">{article.updated_at.slice(0, 10)} · {article.author_username}</p>
+    </li>)}</ul>
+    {moreHref && articles.total > articles.pageSize && <Link href={moreHref} className="mt-4 inline-block archive-link text-sm">查看全部相关文章 →</Link>}
   </section>;
 }

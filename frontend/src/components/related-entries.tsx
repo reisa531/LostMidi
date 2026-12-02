@@ -45,17 +45,17 @@ export async function RelatedEntries({ sources, person, excludeSlug }: {
   })))).filter(group => group.entries.length);
   if (!groups.length) return null;
   return <section className="border-t border-line py-8">
-    <h2 className="mb-5 font-serif text-2xl">相关档案</h2>
+    <h2 className="mb-5 font-serif text-2xl font-bold">相关档案</h2>
     <div className="grid gap-6 sm:grid-cols-2">
       {groups.map(group => <div key={group.title} className="min-w-0">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">{group.title}</h3>
+          <h3 className="min-w-0 text-sm font-semibold [overflow-wrap:anywhere]">{group.title}</h3>
           <Link href={group.moreHref} className="archive-link shrink-0 text-xs">查看全部 →</Link>
         </div>
-        <ul className="space-y-3">{group.entries.map(entry => <li key={entry.id} className="min-w-0 rounded-lg border border-line bg-white/70 px-4 py-3">
-          <Link className="archive-link font-medium [overflow-wrap:anywhere]" href={`/midis/${entry.slug}`}>{entry.title}</Link>
+        <ul className="space-y-2.5">{group.entries.map(entry => <li key={entry.id} className="min-w-0 border border-line bg-surface px-4 py-3 shadow-xs transition hover:border-accent">
+          <Link className="archive-link font-serif text-base font-semibold [overflow-wrap:anywhere]" href={`/midis/${entry.slug}`}>{entry.title}</Link>
           <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted"><Status status={entry.archive_status} />
-            <span>{entry.estimated_date ? `约 ${entry.estimated_date}` : entry.estimated_year ? `约 ${entry.estimated_year} 年` : "时间不详"}</span></p>
+            <span className="font-mono">{entry.estimated_date ? `约 ${entry.estimated_date}` : entry.estimated_year ? `约 ${entry.estimated_year} 年` : "时间不详"}</span></p>
         </li>)}</ul>
       </div>)}
     </div>

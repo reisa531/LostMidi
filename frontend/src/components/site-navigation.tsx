@@ -18,6 +18,7 @@ const more = [
   { href: "/map", label: "关系图谱" },
   { href: "/about", label: "关于我们" },
   { href: "/changelog", label: "更新日志" },
+  { href: "/privacy", label: "隐私与 Cookie" },
 ];
 
 export function SiteNavigation() {
@@ -63,7 +64,10 @@ export function SiteNavigation() {
       onClick={event => { if (event.target === dialog.current) dialog.current.close(); }}>
       <div className="drawer-content">
         <header><h2 id="site-menu-title">浏览档案</h2><button type="button" aria-label="关闭导航菜单" onClick={() => dialog.current?.close()}>×</button></header>
-        <nav aria-label="全部页面">{catalog.map(item)}{item({ href: "/search", label: "搜索" })}{more.map(item)}</nav>
+        <p className="drawer-group-label">馆藏目录</p>
+        <nav aria-label="馆藏目录">{catalog.map(item)}{item({ href: "/search", label: "站内搜索" })}</nav>
+        <p className="drawer-group-label">更多页面</p>
+        <nav aria-label="更多页面">{more.map(item)}</nav>
       </div>
     </dialog>
   </div>;

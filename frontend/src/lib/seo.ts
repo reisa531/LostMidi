@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { browserOrigin } from "./install/config";
 
 /** Validated absolute browser origin (HTTPS or localhost) used for canonical links, sitemaps and structured data. */
@@ -20,6 +21,43 @@ export function absoluteUrl(path: string, origin = process.env.ADMIN_ORIGIN ?? "
  */
 export function siteOgImage(alt: string) {
   return [{ url: "/opengraph-image", width: 1200, height: 630, alt }];
+}
+
+/**
+ * 为公开页面生成一致的 SEO / OpenGraph / Twitter 元数据。
+ * 默认附带站点级卡片图，确保社交分享与搜索引擎摘要统一。
+ */
+export function pageMetadata(input: {
+  title: string;
+  description: string;
+  path: string;
+  keywords?: string[];
+  ogAlt?: string;
+  noIndex?: boolean;
+  includeDefaultOgImage?: boolean;
+}): Metadata {
+  const { title, description, path, keywords, ogAlt, noIndex = false, includeDefaultOgImage = true } = input;
+  return {
+    title,
+    description,
+    keywords,
+    alternates: { canonical: path },
+    openGraph: {
+      type: "website",
+      title,
+      description,
+      locale: "zh_CN",
+      url: absoluteUrl(path) ?? path,
+      images: includeDefaultOgImage ? siteOgImage(ogAlt ?? title) : undefined,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: includeDefaultOgImage ? ["/opengraph-image"] : undefined,
+    },
+    robots: noIndex ? { index: false, follow: true } : undefined,
+  };
 }
 
 const JSON_ESCAPES: Record<string, string> = { "<": "\\u003c", ">": "\\u003e", "&": "\\u0026", "\u2028": "\\u2028", "\u2029": "\\u2029" };
