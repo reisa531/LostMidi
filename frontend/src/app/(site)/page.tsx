@@ -108,12 +108,12 @@ export default async function Home() {
       </div>
     </section>
 
-    {stats && <dl className="collection-strip" aria-label={t.home.statsAria}>
-      <div><dt><Link href="/midis">{t.home.statMidis}</Link></dt><dd>{formatNumber(stats.entries, locale)}</dd></div>
-      <div><dt><Link href="/people">{t.home.statPeople}</Link></dt><dd>{formatNumber(stats.people, locale)}</dd></div>
-      <div><dt><Link href="/map?by=source">{t.home.statSources}</Link></dt><dd>{formatNumber(stats.sources, locale)}</dd></div>
-      <div><dt><Link href="/overview">{t.home.statFiles}</Link></dt><dd>{formatNumber(stats.files, locale)}</dd></div>
-    </dl>}
+    {stats && <nav className="collection-strip" aria-label={t.home.statsAria}>
+      <Link href="/midis" className="collection-stat"><span className="collection-stat-value">{formatNumber(stats.entries, locale)}</span><span className="collection-stat-label">{t.home.statMidis}<span aria-hidden="true"> →</span></span></Link>
+      <Link href="/people" className="collection-stat"><span className="collection-stat-value">{formatNumber(stats.people, locale)}</span><span className="collection-stat-label">{t.home.statPeople}<span aria-hidden="true"> →</span></span></Link>
+      <Link href="/map?by=source" className="collection-stat"><span className="collection-stat-value">{formatNumber(stats.sources, locale)}</span><span className="collection-stat-label">{t.home.statSources}<span aria-hidden="true"> →</span></span></Link>
+      <Link href="/overview" className="collection-stat"><span className="collection-stat-value">{formatNumber(stats.files, locale)}</span><span className="collection-stat-label">{t.home.statFiles}<span aria-hidden="true"> →</span></span></Link>
+    </nav>}
 
     {desk?.sayings.length ? <Saying value={desk.sayings[randomInt(desk.sayings.length)]} locale={locale} /> : null}
 

@@ -76,8 +76,10 @@ export interface Messages {
     invalidQueryDesc: string;
     resetFilters: string;
     firstPage: string;
+    lastPage: string;
     prevPage: string;
     nextPage: string;
+    pageNumberAria: (page: number) => string;
     paginationSummary: (total: string, page: number, pages: number) => string;
     pageOf: (page: number, pages: number) => string;
     dataNote: string;
@@ -85,6 +87,8 @@ export interface Messages {
     archivePagination: string;
     searchPlaceholder: string;
     searchButton: string;
+    clearInput: string;
+    backToTop: string;
     close: string;
   };
   home: {
@@ -135,6 +139,12 @@ export interface Messages {
     clearAllFilters: string;
     filterHeading: string;
     filterFormAria: string;
+    keywordFilter: string;
+    keywordPlaceholder: string;
+    completenessFilter: string;
+    allCompleteness: string;
+    keywordChip: (q: string) => string;
+    removeFilterAria: (label: string) => string;
     statusFilter: string;
     allStatuses: string;
     sortLabel: string;
@@ -197,6 +207,12 @@ export interface Messages {
     sourcesCount: (n: number) => string;
     attachmentsCount: (n: number) => string;
     firstLastSeen: (first: string, last: string) => string;
+    firstSeen: (date: string) => string;
+    lastSeen: (date: string) => string;
+    checkedAt: (date: string) => string;
+    credibilityLabel: (score: number) => string;
+    viewSameSource: string;
+    sourceTypes: Record<string, string>;
     originalUrl: string;
     waybackUrl: string;
     noSourceNotes: string;
@@ -319,6 +335,11 @@ export interface Messages {
     sourceIndex: string;
     groupsCount: (total: string) => string;
     groupStats: (entries: number, withFiles: number, downloadable: number) => string;
+    filterGroupsPlaceholder: string;
+    filterGroupsAria: string;
+    filterGroupsMatch: (shown: number, total: number) => string;
+    filterGroupsEmpty: string;
+    searchWholeArchive: string;
     emptyGroupsTitle: string;
     emptyGroupsDesc: string;
     groupPaginationAria: string;
@@ -599,8 +620,10 @@ const zh: Messages = {
     invalidQueryDesc: "无法识别页码、筛选值或重复参数，未执行查询。请从默认列表重新选择。",
     resetFilters: "重置筛选",
     firstPage: "第一页",
+    lastPage: "末页",
     prevPage: "← 上一页",
     nextPage: "下一页 →",
+    pageNumberAria: page => `第 ${page} 页`,
     paginationSummary: (total, page, pages) => `共 ${total} 条 · 第 ${page} / ${pages} 页`,
     pageOf: (page, pages) => `第 ${page} / ${pages} 页`,
     dataNote: "“有文件”与“可下载”均按作品计数；“可下载”仅指符合分发权限，不代表存储或链接已验证可用。",
@@ -608,6 +631,8 @@ const zh: Messages = {
     archivePagination: "档案分页",
     searchPlaceholder: "搜索作品、人物或来源",
     searchButton: "搜索",
+    clearInput: "清空输入",
+    backToTop: "返回顶部",
     close: "关闭",
   },
   home: {
@@ -658,13 +683,19 @@ const zh: Messages = {
     clearAllFilters: "清除所有筛选",
     filterHeading: "筛选目录",
     filterFormAria: "筛选档案",
+    keywordFilter: "关键词",
+    keywordPlaceholder: "作品名、slug 或线索…",
+    completenessFilter: "资料完整度",
+    allCompleteness: "不限",
+    keywordChip: q => `关键词「${q}」`,
+    removeFilterAria: label => `移除筛选：${label}`,
     statusFilter: "归档状态",
     allStatuses: "全部状态",
     sortLabel: "排序方式",
     sortUpdated: "最近更新",
     sortTitle: "作品名称",
     applyFilters: "应用筛选",
-    resetSortStatus: "重置状态与排序",
+    resetSortStatus: "重置筛选",
     filteredResults: "筛选结果",
     allWorks: "全部作品",
     countAndSort: (total, byTitle) => `${total} 条档案 · 按${byTitle ? "作品名称" : "最近更新"}排序`,
@@ -725,6 +756,20 @@ const zh: Messages = {
     sourcesCount: n => `共 ${n} 条线索；点击条目查看详情。`,
     attachmentsCount: n => ` · ${n} 个附件`,
     firstLastSeen: (first, last) => `首次记录 ${first} · 最后记录 ${last}`,
+    firstSeen: date => `首次记录 ${date}`,
+    lastSeen: date => `最后记录 ${date}`,
+    checkedAt: date => `核验于 ${date}`,
+    credibilityLabel: score => `可信度 ${score}/5`,
+    viewSameSource: "查看同源作品 →",
+    sourceTypes: {
+      "原站曲页": "原站曲页",
+      "游戏发行来源": "游戏发行来源",
+      archive: "历史归档",
+      search_index: "检索索引",
+      "视频网站": "视频网站",
+      "视觉小说,视频网站": "视觉小说 / 视频",
+      other: "其他线索",
+    },
     originalUrl: "原始网址",
     waybackUrl: "历史快照",
     noSourceNotes: "暂无补充说明。",
@@ -850,6 +895,11 @@ const zh: Messages = {
     sourceIndex: "来源索引",
     groupsCount: total => `${total} 组`,
     groupStats: (entries, withFiles, downloadable) => `${entries} 部作品 · ${withFiles} 部有文件 · ${downloadable} 部可下载`,
+    filterGroupsPlaceholder: "过滤本页分组…",
+    filterGroupsAria: "按名称过滤当前页分组",
+    filterGroupsMatch: (shown, total) => `本页匹配 ${shown} / ${total} 组`,
+    filterGroupsEmpty: "当前页无匹配分组，可切换分页或全站搜索。",
+    searchWholeArchive: "前往全站搜索 →",
     emptyGroupsTitle: "此页暂无分组",
     emptyGroupsDesc: "按已收录作品的署名与来源生成分组；未署名或缺少来源的作品单独归入待补组。",
     groupPaginationAria: "分组分页",
@@ -1133,8 +1183,10 @@ const ja: Messages = {
     invalidQueryDesc: "ページ番号・条件値・重複パラメータを解釈できなかったため検索を実行しませんでした。初期一覧から選び直してください。",
     resetFilters: "条件をリセット",
     firstPage: "最初のページ",
+    lastPage: "最後のページ",
     prevPage: "← 前へ",
     nextPage: "次へ →",
+    pageNumberAria: page => `${page} ページ目`,
     paginationSummary: (total, page, pages) => `全 ${total} 件 · ${page} / ${pages} ページ`,
     pageOf: (page, pages) => `${page} / ${pages} ページ`,
     dataNote: "「ファイルあり」「ダウンロード可」はいずれも作品単位の件数です。「ダウンロード可」は配布条件を満たすことを示し、リンクや保存先の稼働を保証するものではありません。",
@@ -1142,6 +1194,8 @@ const ja: Messages = {
     archivePagination: "目録ページ送り",
     searchPlaceholder: "作品名・人物・出典を検索",
     searchButton: "検索",
+    clearInput: "入力をクリア",
+    backToTop: "先頭へ戻る",
     close: "閉じる",
   },
   home: {
@@ -1192,13 +1246,19 @@ const ja: Messages = {
     clearAllFilters: "すべての条件を解除",
     filterHeading: "目録を絞り込む",
     filterFormAria: "アーカイブを絞り込む",
+    keywordFilter: "キーワード",
+    keywordPlaceholder: "作品名・slug など…",
+    completenessFilter: "登録状況",
+    allCompleteness: "指定なし",
+    keywordChip: q => `キーワード「${q}」`,
+    removeFilterAria: label => `絞り込みを解除：${label}`,
     statusFilter: "アーカイブ状況",
     allStatuses: "すべて",
     sortLabel: "並び替え",
     sortUpdated: "更新が新しい順",
     sortTitle: "作品名順",
     applyFilters: "適用する",
-    resetSortStatus: "条件と並び順をリセット",
+    resetSortStatus: "条件をリセット",
     filteredResults: "絞り込み結果",
     allWorks: "すべての作品",
     countAndSort: (total, byTitle) => `${total} 件 · ${byTitle ? "作品名順" : "更新日順"}`,
@@ -1259,6 +1319,20 @@ const ja: Messages = {
     sourcesCount: n => `手がかり ${n} 件。項目を開いて詳細を確認できます。`,
     attachmentsCount: n => ` · 添付 ${n} 件`,
     firstLastSeen: (first, last) => `初出確認 ${first} · 最終確認 ${last}`,
+    firstSeen: date => `初出確認 ${date}`,
+    lastSeen: date => `最終確認 ${date}`,
+    checkedAt: date => `確認日 ${date}`,
+    credibilityLabel: score => `信頼度 ${score}/5`,
+    viewSameSource: "同じ出典の作品を見る →",
+    sourceTypes: {
+      "原站曲页": "旧公式サイト",
+      "游戏发行来源": "ゲーム収録・配布元",
+      archive: "ウェブアーカイブ",
+      search_index: "検索・索引",
+      "视频网站": "動画サイト",
+      "视觉小说,视频网站": "ビジュアルノベル / 動画",
+      other: "その他の手がかり",
+    },
     originalUrl: "元 URL",
     waybackUrl: "ウェブアーカイブ",
     noSourceNotes: "補足メモはありません。",
@@ -1384,6 +1458,11 @@ const ja: Messages = {
     sourceIndex: "出典索引",
     groupsCount: total => `${total} グループ`,
     groupStats: (entries, withFiles, downloadable) => `作品 ${entries} · ファイルあり ${withFiles} · DL可 ${downloadable}`,
+    filterGroupsPlaceholder: "このページのグループを絞り込む…",
+    filterGroupsAria: "現在のページのグループを名称で絞り込む",
+    filterGroupsMatch: (shown, total) => `${shown} / ${total} グループ一致`,
+    filterGroupsEmpty: "このページに一致するグループがありません。ページを切り替えるかサイト内検索をご利用ください。",
+    searchWholeArchive: "アーカイブ全体を検索 →",
     emptyGroupsTitle: "このページにグループがありません",
     emptyGroupsDesc: "クレジットや出典に基づいてグループを生成します。未登録の項目は保留グループにまとめられます。",
     groupPaginationAria: "グループ一覧のページ送り",
@@ -1668,8 +1747,10 @@ const en: Messages = {
     invalidQueryDesc: "Could not parse page number, filter value, or duplicate parameters. Please reset to the default list.",
     resetFilters: "Reset filters",
     firstPage: "First",
+    lastPage: "Last",
     prevPage: "← Previous",
     nextPage: "Next →",
+    pageNumberAria: page => `Page ${page}`,
     paginationSummary: (total, page, pages) => `${total} entries · Page ${page} of ${pages}`,
     pageOf: (page, pages) => `Page ${page} / ${pages}`,
     dataNote: "“With files” and “Downloadable” count unique works; “Downloadable” reflects distribution permission only and does not guarantee live storage availability.",
@@ -1677,6 +1758,8 @@ const en: Messages = {
     archivePagination: "Catalog pagination",
     searchPlaceholder: "Search works, people, or sources",
     searchButton: "Search",
+    clearInput: "Clear input",
+    backToTop: "Back to top",
     close: "Close",
   },
   home: {
@@ -1727,13 +1810,19 @@ const en: Messages = {
     clearAllFilters: "Clear all filters",
     filterHeading: "Filter Catalog",
     filterFormAria: "Filter archive entries",
+    keywordFilter: "Keyword",
+    keywordPlaceholder: "Title, slug, or note…",
+    completenessFilter: "Metadata",
+    allCompleteness: "Any",
+    keywordChip: q => `Keyword “${q}”`,
+    removeFilterAria: label => `Remove filter: ${label}`,
     statusFilter: "Archive Status",
     allStatuses: "All statuses",
     sortLabel: "Sort by",
     sortUpdated: "Recently updated",
     sortTitle: "Work title",
     applyFilters: "Apply filters",
-    resetSortStatus: "Reset status & sort",
+    resetSortStatus: "Reset filters",
     filteredResults: "Filtered Results",
     allWorks: "All Works",
     countAndSort: (total, byTitle) => `${total} entries · Sorted by ${byTitle ? "title" : "recent updates"}`,
@@ -1794,6 +1883,20 @@ const en: Messages = {
     sourcesCount: n => `${n} lead${n === 1 ? "" : "s"}; expand an item for details.`,
     attachmentsCount: n => ` · ${n} attachment${n === 1 ? "" : "s"}`,
     firstLastSeen: (first, last) => `First seen ${first} · Last seen ${last}`,
+    firstSeen: date => `First seen ${date}`,
+    lastSeen: date => `Last seen ${date}`,
+    checkedAt: date => `Verified ${date}`,
+    credibilityLabel: score => `Confidence ${score}/5`,
+    viewSameSource: "Browse same-source works →",
+    sourceTypes: {
+      "原站曲页": "Original Site",
+      "游戏发行来源": "Game Release",
+      archive: "Web Archive",
+      search_index: "Search Index",
+      "视频网站": "Video Platform",
+      "视觉小说,视频网站": "Visual Novel / Video",
+      other: "Other Lead",
+    },
     originalUrl: "Original URL",
     waybackUrl: "Web Snapshot",
     noSourceNotes: "No additional notes.",
@@ -1919,6 +2022,11 @@ const en: Messages = {
     sourceIndex: "Source Index",
     groupsCount: total => `${total} groups`,
     groupStats: (entries, withFiles, downloadable) => `${entries} works · ${withFiles} with files · ${downloadable} downloadable`,
+    filterGroupsPlaceholder: "Filter groups on this page…",
+    filterGroupsAria: "Filter groups on the current page by name",
+    filterGroupsMatch: (shown, total) => `${shown} / ${total} groups shown`,
+    filterGroupsEmpty: "No groups match on this page. Switch pages or search the full archive.",
+    searchWholeArchive: "Search full archive →",
     emptyGroupsTitle: "No groups on this page",
     emptyGroupsDesc: "Groups are generated from recorded credits and sources; unattributed works appear under pending groups.",
     groupPaginationAria: "Group pagination",

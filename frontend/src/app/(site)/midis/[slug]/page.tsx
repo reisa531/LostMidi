@@ -14,11 +14,12 @@ import { RelatedArticlesFor } from "@/components/related-articles";
 import { RelatedEntries } from "@/components/related-entries";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { CitationLink } from "@/components/citation-link";
+import { RecordToc } from "@/components/record-toc";
+import { catalogHref } from "@/lib/api/catalog";
 import { absoluteUrl, jsonLd, siteOrigin } from "@/lib/seo";
 import { musicCompositionSchema, type Crumb } from "@/lib/schema";
 import { extractMidiFileMetadata } from "@/lib/midi-file-metadata";
 import { getServerI18n } from "@/lib/i18n/server";
-
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -108,15 +109,19 @@ export default async function MidiDetailPage({ params }: { params: Promise<{ slu
       </div>
     </header>
     <div className="record-grid">
-      <nav className="record-index" aria-label={t.midiDetail.tocAria}><p>{t.midiDetail.tocHeading}</p>
-        <a href="#record-credits">{t.midiDetail.credits}</a>
-        <a href="#record-contributors">{t.midiDetail.contributors}</a>
-        <a href="#record-sources">{t.midiDetail.sources}</a>
-        <a href="#record-recovery">{t.midiDetail.recovery}</a>
-        <a href="#record-files">{t.midiDetail.files}</a>
-        <a href="#record-rights">{t.midiDetail.rights}</a>
-        <a href="#record-cite">{t.midiDetail.cite}</a>
-      </nav>
+      <RecordToc
+        heading={t.midiDetail.tocHeading}
+        ariaLabel={t.midiDetail.tocAria}
+        items={[
+          { id: "record-credits", label: t.midiDetail.credits },
+          { id: "record-contributors", label: t.midiDetail.contributors },
+          { id: "record-sources", label: t.midiDetail.sources },
+          { id: "record-recovery", label: t.midiDetail.recovery },
+          { id: "record-files", label: t.midiDetail.files },
+          { id: "record-rights", label: t.midiDetail.rights },
+          { id: "record-cite", label: t.midiDetail.cite },
+        ]}
+      />
       <div className="record-body">
         {fileMetadata.description ? <Markdown source={fileMetadata.description} className="mb-9" /> : <p className="mb-9 text-muted">{t.midiDetail.noDescription}</p>}
         <Section id="record-credits" title={t.midiDetail.credits}>{credits.length ? <ul className="grid gap-3 sm:grid-cols-2">{credits.map(credit => {
@@ -128,13 +133,38 @@ export default async function MidiDetailPage({ params }: { params: Promise<{ slu
           </li>;
         })}</ul> : <p className="text-muted">{t.common.authorPending}</p>}</Section>
         <Section id="record-contributors" title={t.midiDetail.contributors}><p className="text-muted">{t.midiDetail.contributorsIntro}</p>{detail.contributors?.length ? <ul className="flex flex-wrap gap-2">{detail.contributors.map(username => <li key={username} className="border border-line bg-surface px-3 py-1 font-mono text-xs">{username}</li>)}</ul> : <p className="text-muted">{t.midiDetail.noContributors}</p>}</Section>
-        <Section id="record-sources" title={t.midiDetail.sources}>{historical_sources.length ? <><p className="text-xs text-muted">{t.midiDetail.sourcesCount(historical_sources.length)}</p><div className="space-y-3">{historical_sources.map(source => <details className="group min-w-0 border border-line bg-surface shadow-xs [overflow-wrap:anywhere]" key={source.id} open={historical_sources.length === 1}>
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-3.5 marker:hidden transition hover:bg-wash/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"><span className="min-w-0 font-semibold">{source.website_name}<span className="ml-3 font-mono text-xs font-normal text-muted">{dateLabel(source.first_seen_at, locale)}{source.evidence_files?.length ? t.midiDetail.attachmentsCount(source.evidence_files.length) : ""}</span></span><span aria-hidden="true" className="shrink-0 text-accent transition-transform group-open:rotate-180">⌄</span></summary>
-          <div className="space-y-3 border-t border-line px-4 py-4"><p className="font-mono text-xs text-muted">{t.midiDetail.firstLastSeen(dateLabel(source.first_seen_at, locale), dateLabel(source.last_seen_at, locale))}</p>
-          <div className="flex flex-wrap gap-5"><ExternalSource url={source.original_url} label={t.midiDetail.originalUrl} /><ExternalSource url={source.wayback_url} label={t.midiDetail.waybackUrl} /></div>
-          {source.notes ? <Markdown source={source.notes} /> : <p className="text-muted">{t.midiDetail.noSourceNotes}</p>}
-          <EvidenceAttachments midiId={entry.id} files={source.evidence_files ?? []} /></div>
-        </details>)}</div></> : <p className="text-muted">{t.midiDetail.noSources}</p>}</Section>
+        <Section id="record-sources" title={t.midiDetail.sources}>{historical_sources.length ? <><p className="text-xs text-muted">{t.midiDetail.sourcesCount(historical_sources.length)}</p><div className="space-y-3">{historical_sources.map((source, index) => {
+          const typeLabel = t.midiDetail.sourceTypes[source.source_type] ?? source.source_type;
+          const dateParts = [
+            source.first_seen_at ? t.midiDetail.firstSeen(source.first_seen_at.slice(0, 10)) : null,
+            source.last_seen_at ? t.midiDetail.lastSeen(source.last_seen_at.slice(0, 10)) : null,
+            source.checked_at ? t.midiDetail.checkedAt(source.checked_at.slice(0, 10)) : null,
+          ].filter(Boolean);
+          let sameSourceHref: string | null = null;
+          try { sameSourceHref = catalogHref("/map", { by: "source", group: source.website_name }); } catch { sameSourceHref = null; }
+          return <details className="group min-w-0 border border-line bg-surface shadow-xs [overflow-wrap:anywhere]" key={source.id} open={index === 0}>
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-3.5 marker:hidden transition hover:bg-wash/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+              <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+                <span className="font-semibold text-foreground">{source.website_name}</span>
+                {typeLabel && <span className="source-pill">{typeLabel}</span>}
+                {source.credibility > 0 && <span className="source-pill source-pill--score">{t.midiDetail.credibilityLabel(source.credibility)}</span>}
+                {source.first_seen_at && <span className="font-mono text-xs font-normal text-muted">{source.first_seen_at.slice(0, 10)}</span>}
+                {source.evidence_files?.length ? <span className="font-mono text-xs font-normal text-muted">{t.midiDetail.attachmentsCount(source.evidence_files.length)}</span> : null}
+              </span>
+              <span aria-hidden="true" className="shrink-0 text-accent transition-transform group-open:rotate-180">⌄</span>
+            </summary>
+            <div className="space-y-3 border-t border-line px-4 py-4">
+              {dateParts.length > 0 && <p className="font-mono text-xs text-muted">{dateParts.join(" · ")}</p>}
+              {(source.original_url || source.wayback_url || sameSourceHref) && <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                {source.original_url && <span className="source-link-btn"><ExternalSource url={source.original_url} label={t.midiDetail.originalUrl} /></span>}
+                {source.wayback_url && <span className="source-link-btn"><ExternalSource url={source.wayback_url} label={t.midiDetail.waybackUrl} /></span>}
+                {sameSourceHref && <Link href={sameSourceHref} className="source-link-btn source-link-btn--muted">{t.midiDetail.viewSameSource}</Link>}
+              </div>}
+              {source.notes ? <Markdown source={source.notes} /> : <p className="text-muted">{t.midiDetail.noSourceNotes}</p>}
+              <EvidenceAttachments midiId={entry.id} files={source.evidence_files ?? []} />
+            </div>
+          </details>;
+        })}</div></> : <p className="text-muted">{t.midiDetail.noSources}</p>}</Section>
         <Section id="record-recovery" title={t.midiDetail.recovery}>{recovery_events.length ? recovery_events.map(event => <div className="min-w-0 border-l-3 border-accent/70 bg-surface/60 py-3 pl-5 pr-4 [overflow-wrap:anywhere]" key={event.id}>
           <p className="mb-2 font-mono text-xs text-muted">{dateLabel(event.recovered_at, locale)} · {event.recovered_by_name ?? t.midiDetail.finderUnknown}</p>
           <Markdown source={event.story} /><div className="mt-3"><p className="text-xs font-medium text-muted">{t.midiDetail.evidenceNotes}</p>{event.evidence ? <Markdown source={event.evidence} /> : <p className="text-muted">{t.midiDetail.notAddedYet}</p>}</div>

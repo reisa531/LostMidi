@@ -48,7 +48,8 @@ function sourceName(value: string) {
   return value; // Website names are literal group keys, never URLs or trimmed aliases.
 }
 function groupBy(value: string | undefined): GroupBy | undefined {
-  if (value !== undefined && value !== "author" && value !== "source") throw new CatalogQueryError();
+  if (value === undefined || value === "") return undefined;
+  if (value !== "author" && value !== "source") throw new CatalogQueryError();
   return value;
 }
 function listFields(raw: SearchParams) {
@@ -69,14 +70,16 @@ export function readCatalogQuery(raw: SearchParams): CatalogQuery {
   const source = single(raw, "source");
   const missing = groupBy(single(raw, "missing"));
   if ((missing === "author" && person !== undefined) || (missing === "source" && source !== undefined)) throw new CatalogQueryError();
-  const q = single(raw, "q");
-  if (q !== undefined && (!q.trim() || new TextEncoder().encode(q).length > 200)) throw new CatalogQueryError();
-  return { ...listFields(raw), q, person: person === undefined ? undefined : personId(person), source: source === undefined ? undefined : sourceName(source), missing };
+  const rawQ = single(raw, "q");
+  const q = rawQ !== undefined && rawQ.trim() ? rawQ.trim() : undefined;
+  if (q !== undefined && new TextEncoder().encode(q).length > 200) throw new CatalogQueryError();
+  return { ...listFields(raw), q, person: person === undefined || person === "" ? undefined : personId(person), source: source === undefined || source === "" ? undefined : sourceName(source), missing };
 }
 export function readPeopleQuery(raw: SearchParams) {
   checkKeys(raw, ["page", "pageSize", "q"]);
-  const q = single(raw, "q");
-  if (q !== undefined && (!q.trim() || new TextEncoder().encode(q).length > 200)) throw new CatalogQueryError();
+  const rawQ = single(raw, "q");
+  const q = rawQ !== undefined && rawQ.trim() ? rawQ.trim() : undefined;
+  if (q !== undefined && new TextEncoder().encode(q).length > 200) throw new CatalogQueryError();
   return { page: integer(single(raw, "page"), 1), pageSize: integer(single(raw, "pageSize"), 20, 100), q };
 }
 export function readMapQuery(raw: SearchParams): MapQuery {

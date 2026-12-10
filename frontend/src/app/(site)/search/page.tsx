@@ -5,9 +5,9 @@ import { ApiError } from "@/lib/api/client";
 import { getCatalogEntries, getCatalogPeople, type SearchParams } from "@/lib/api/catalog";
 import { getPersonById } from "@/lib/api/person";
 import type { CatalogEntries, CatalogPeople } from "@/lib/api/types";
-import { Unavailable } from "@/components/archive";
+import { Status, Unavailable } from "@/components/archive";
 import { Breadcrumbs } from "@/components/breadcrumbs";
-import { EmptyState, PageHeader } from "@/components/catalog/ui";
+import { EmptyState, PageHeader, PageNav } from "@/components/catalog/ui";
 import { pageMetadata } from "@/lib/seo";
 import { getServerI18n } from "@/lib/i18n/server";
 
@@ -59,7 +59,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const midiPages = Math.max(1, Math.ceil((entries?.pagination.total ?? 0) / 10));
   const peoplePages = Math.max(1, Math.ceil((people?.pagination.total ?? 0) / 10));
   const href = (kind: "midiPage" | "peoplePage", nextPage: number) => `/search?${new URLSearchParams({ ...(q ? { q } : {}), ...(personId ? { person: personId } : {}), midiPage: String(kind === "midiPage" ? nextPage : midiPage), ...(!personId ? { peoplePage: String(kind === "peoplePage" ? nextPage : peoplePage) } : {}) })}`;
-  const btnClass = "inline-flex min-h-9 items-center border border-line bg-surface px-3 py-1.5 text-xs font-medium text-foreground transition hover:border-accent hover:text-accent";
+  const eraLabel = (entry: CatalogEntries["data"][number]) => entry.estimated_date ? t.common.eraApproxDate(entry.estimated_date) : entry.estimated_year !== null ? t.common.eraApproxYear(entry.estimated_year) : t.common.eraUnknown;
 
   return <>
     <Breadcrumbs locale={locale} items={[{ name: t.common.home, path: "/" }, { name: t.nav.siteSearch, path: "/search" }]} />
@@ -69,12 +69,18 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       {personId && selectedPerson && <p className="mb-4 border border-line border-l-4 border-l-accent bg-surface p-3.5 text-sm shadow-xs">{t.search.personFilterLabel}<strong>{selectedPerson.person.display_name}</strong> {q && t.search.keywordLabel(q)} <Link className="archive-link ml-3 text-xs" href={q ? `/search?q=${encodeURIComponent(q)}` : "/search"}>{t.search.clearPersonFilter}</Link></p>}
       {!personId && q && <p className="mb-6 text-sm text-muted">{t.search.resultsFor(q)}</p>}
       <section className="mb-9"><h2 className="mb-3 font-serif text-xl font-bold">{t.search.worksHeading} <span className="font-mono text-sm font-normal text-muted">({entries?.pagination.total ?? 0})</span></h2>
-        {entries?.data.length ? <ul className="divide-y divide-line border border-line bg-surface px-5 shadow-xs">{entries.data.map(entry => <li key={entry.id} className="py-4"><Link className="font-serif text-lg font-semibold transition hover:text-accent hover:underline" href={`/midis/${entry.slug}`}>{entry.title}</Link><p className="mt-1 font-mono text-xs text-muted">{entry.slug} · {entry.credits.map(item => item.display_name).join(t.listSep) || t.common.authorPendingShort}</p></li>)}</ul> : <EmptyState locale={locale} title={midiPage > midiPages ? t.search.worksPageOutOfRange : t.search.noMatchingWorks} action={midiPage > midiPages ? <Link className="archive-link" href={href("midiPage", 1)}>{t.search.backWorksFirst}</Link> : undefined} />}
-        {midiPages > 1 && <nav aria-label={t.search.worksPaginationAria} className="mt-4 flex items-center justify-between text-xs">{midiPage > 1 ? <Link rel="prev" className={btnClass} href={href("midiPage", midiPage - 1)}>{t.common.prevPage}</Link> : <span />}<span className="font-mono text-muted">{t.common.pageOf(midiPage, midiPages)}</span>{midiPage < midiPages ? <Link rel="next" className={btnClass} href={href("midiPage", midiPage + 1)}>{t.common.nextPage}</Link> : <span />}</nav>}
+        {entries?.data.length ? <ul className="divide-y divide-line border border-line bg-surface px-5 shadow-xs">{entries.data.map(entry => <li key={entry.id} className="flex flex-wrap items-start justify-between gap-3 py-4">
+          <div className="min-w-0 flex-1">
+            <Link className="font-serif text-lg font-semibold transition hover:text-accent hover:underline" href={`/midis/${entry.slug}`}>{entry.title}</Link>
+            <p className="mt-1 font-mono text-xs text-muted">{eraLabel(entry)} · {entry.credits.map(item => item.display_name).join(t.listSep) || t.common.authorPendingShort} · {entry.file_count ? t.catalog.fileCount(entry.file_count) : t.catalog.noFilesShort}</p>
+          </div>
+          <Status status={entry.archive_status} locale={locale} />
+        </li>)}</ul> : <EmptyState locale={locale} title={midiPage > midiPages ? t.search.worksPageOutOfRange : t.search.noMatchingWorks} action={midiPage > midiPages ? <Link className="archive-link" href={href("midiPage", 1)}>{t.search.backWorksFirst}</Link> : undefined} />}
+        {midiPages > 1 && <PageNav page={midiPage} pages={midiPages} total={entries?.pagination.total} pageHref={target => href("midiPage", target)} label={t.search.worksPaginationAria} locale={locale} />}
       </section>
       {!personId && <section><h2 className="mb-3 font-serif text-xl font-bold">{t.search.peopleHeading} <span className="font-mono text-sm font-normal text-muted">({people?.pagination.total ?? 0})</span></h2>
         {people?.data.length ? <ul className="divide-y divide-line border border-line bg-surface px-5 shadow-xs">{people.data.map(person => <li key={person.id} className="py-4"><Link className="font-serif text-lg font-semibold transition hover:text-accent hover:underline" href={`/people/${person.public_id}`}>{person.display_name}</Link><p className="mt-1 text-xs text-muted">{t.people.aliasesLabel}{person.aliases.join(" / ") || t.people.aliasesEmpty} · <span className="font-mono">{t.people.worksCount(person.midi_count)}</span></p></li>)}</ul> : <EmptyState locale={locale} title={peoplePage > peoplePages ? t.search.peoplePageOutOfRange : t.search.noMatchingPeople} action={peoplePage > peoplePages ? <Link className="archive-link" href={href("peoplePage", 1)}>{t.search.backPeopleFirst}</Link> : undefined} />}
-        {peoplePages > 1 && <nav aria-label={t.search.peoplePaginationAria} className="mt-4 flex items-center justify-between text-xs">{peoplePage > 1 ? <Link rel="prev" className={btnClass} href={href("peoplePage", peoplePage - 1)}>{t.common.prevPage}</Link> : <span />}<span className="font-mono text-muted">{t.common.pageOf(peoplePage, peoplePages)}</span>{peoplePage < peoplePages ? <Link rel="next" className={btnClass} href={href("peoplePage", peoplePage + 1)}>{t.common.nextPage}</Link> : <span />}</nav>}
+        {peoplePages > 1 && <PageNav page={peoplePage} pages={peoplePages} total={people?.pagination.total} pageHref={target => href("peoplePage", target)} label={t.search.peoplePaginationAria} locale={locale} />}
       </section>}
     </>}
   </>;

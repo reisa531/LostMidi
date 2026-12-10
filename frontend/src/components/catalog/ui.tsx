@@ -67,16 +67,63 @@ export function InvalidQuery({ path, locale = "zh" }: { path: CatalogPath; local
 
 export function CatalogFilters({ path, query, locale = "zh" }: { path: CatalogPath; query: UrlQuery; locale?: Locale }) {
   const t = getMessages(locale);
-  const preserved = Object.entries(query).filter(([key, value]) => value !== undefined && !["page", "status", "sort"].includes(key));
-  const reset = { ...query, page: undefined, status: undefined, sort: undefined };
+  const supportsSearch = path === "/midis" || path === "/recovery";
+  const managed = supportsSearch ? ["page", "status", "sort", "q", "missing"] : ["page", "status", "sort"];
+  const preserved = Object.entries(query).filter(([key, value]) => value !== undefined && !managed.includes(key));
+  const reset = supportsSearch
+    ? { ...query, page: undefined, status: undefined, sort: undefined, q: undefined, missing: undefined }
+    : { ...query, page: undefined, status: undefined, sort: undefined };
+  const hasChanges = Boolean(query.status || (query.sort && query.sort !== "updated") || (supportsSearch && (query.q || query.missing)));
   const controlClass = "w-full min-w-0 rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-foreground focus:outline-2 focus:outline-offset-2 focus:outline-accent sm:w-auto";
-  return <form key={`${query.status ?? "all"}-${query.sort}`} action={path} method="get" aria-label={t.catalog.filterFormAria} className="mb-5 flex flex-wrap items-end gap-3 rounded-xl border border-line bg-surface p-4">
+  return <form key={`${query.status ?? "all"}-${query.sort ?? "updated"}-${query.q ?? ""}-${query.missing ?? ""}`} action={path} method="get" aria-label={t.catalog.filterFormAria} className="mb-5 flex flex-wrap items-end gap-3 rounded-xl border border-line bg-surface p-4">
     {preserved.map(([key, value]) => <input key={key} type="hidden" name={key} value={String(value)} />)}
+    {supportsSearch && <label className="min-w-0 flex-1 space-y-1.5 sm:flex-none">
+      <span className="block text-xs font-medium text-muted">{t.catalog.keywordFilter}</span>
+      <input type="search" name="q" defaultValue={typeof query.q === "string" ? query.q : ""} maxLength={200} placeholder={t.catalog.keywordPlaceholder} className={controlClass} />
+    </label>}
     <label className="min-w-0 flex-1 space-y-1.5 sm:flex-none"><span className="block text-xs font-medium text-muted">{t.catalog.statusFilter}</span><select name="status" defaultValue={query.status ?? ""} className={controlClass}><option value="">{t.catalog.allStatuses}</option>{archiveStates.map(state => <option key={state.value} value={state.value}>{t.status[state.value].label}</option>)}</select></label>
+    {supportsSearch && !query.person && !query.source && <label className="min-w-0 flex-1 space-y-1.5 sm:flex-none">
+      <span className="block text-xs font-medium text-muted">{t.catalog.completenessFilter}</span>
+      <select name="missing" defaultValue={query.missing ?? ""} className={controlClass}>
+        <option value="">{t.catalog.allCompleteness}</option>
+        <option value="author">{t.catalog.missingAuthor}</option>
+        <option value="source">{t.catalog.missingSource}</option>
+      </select>
+    </label>}
     <label className="min-w-0 flex-1 space-y-1.5 sm:flex-none"><span className="block text-xs font-medium text-muted">{t.catalog.sortLabel}</span><select name="sort" defaultValue={query.sort ?? "updated"} className={controlClass}><option value="updated">{t.catalog.sortUpdated}</option><option value="title">{t.catalog.sortTitle}</option></select></label>
     <button type="submit" className={primaryLink}>{t.catalog.applyFilters}</button>
-    <Link href={catalogHref(path, reset)} className="px-2 py-2.5 text-xs text-muted hover:text-accent hover:underline">{t.catalog.resetSortStatus}</Link>
+    {hasChanges && <Link href={catalogHref(path, reset)} className="px-2 py-2.5 text-xs text-muted hover:text-accent hover:underline">{t.catalog.resetSortStatus}</Link>}
   </form>;
+}
+
+export function ActiveFilterChips({ path, query, locale = "zh" }: { path: "/midis" | "/recovery"; query: UrlQuery; locale?: Locale }) {
+  const t = getMessages(locale);
+  const chips: { key: string; label: string; href: string }[] = [];
+  if (typeof query.q === "string" && query.q) {
+    chips.push({ key: "q", label: t.catalog.keywordChip(query.q), href: catalogHref(path, { ...query, q: undefined, page: undefined }) });
+  }
+  if (typeof query.status === "string" && query.status in t.status) {
+    const st = query.status as ArchiveStatus;
+    chips.push({ key: "status", label: `${t.catalog.statusFilter}: ${t.status[st].label}`, href: catalogHref(path, { ...query, status: undefined, page: undefined }) });
+  }
+  if (typeof query.person === "string" && query.person) {
+    chips.push({ key: "person", label: t.catalog.personIdLabel(query.person), href: catalogHref(path, { ...query, person: undefined, page: undefined }) });
+  }
+  if (typeof query.source === "string" && query.source) {
+    chips.push({ key: "source", label: t.catalog.sourceLabel(query.source), href: catalogHref(path, { ...query, source: undefined, page: undefined }) });
+  }
+  if (query.missing === "author" || query.missing === "source") {
+    chips.push({ key: "missing", label: query.missing === "author" ? t.catalog.missingAuthor : t.catalog.missingSource, href: catalogHref(path, { ...query, missing: undefined, page: undefined }) });
+  }
+  if (!chips.length) return null;
+  return <div className="mb-5 flex flex-wrap items-center gap-2 border border-line border-l-4 border-l-accent bg-surface px-4 py-3 text-xs shadow-xs">
+    <span className="font-medium text-muted">{t.catalog.currentScope}</span>
+    {chips.map(chip => <Link key={chip.key} href={chip.href} aria-label={t.catalog.removeFilterAria(chip.label)} className="filter-chip">
+      <span>{chip.label}</span>
+      <span aria-hidden="true" className="filter-chip-x">×</span>
+    </Link>)}
+    {chips.length > 1 && <Link className="archive-link ml-auto" href={path}>{t.catalog.clearAllFilters}</Link>}
+  </div>;
 }
 
 function catalogEra(entry: CatalogEntry, locale: Locale) {
@@ -136,19 +183,63 @@ export function CatalogTable({ entries, caption, locale = "zh" }: { entries: Cat
   </CatalogFileAccess>;
 }
 
-export function CatalogPagination({ pagination, path, query, pageKey = "page", label, locale = "zh" }: { pagination: PaginationData; path: CatalogPath; query: UrlQuery; pageKey?: "page" | "groupPage"; label?: string; locale?: Locale }) {
+export function pageWindow(current: number, total: number): (number | "ellipsis")[] {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const pages = new Set<number>([1, total, current]);
+  if (current > 1) pages.add(current - 1);
+  if (current < total) pages.add(current + 1);
+  if (current <= 3) { pages.add(2); pages.add(3); pages.add(4); }
+  if (current >= total - 2) { pages.add(total - 1); pages.add(total - 2); pages.add(total - 3); }
+  const sorted = [...pages].filter(n => n >= 1 && n <= total).sort((a, b) => a - b);
+  const out: (number | "ellipsis")[] = [];
+  for (let i = 0; i < sorted.length; i++) {
+    if (i > 0 && sorted[i] - sorted[i - 1] > 1) out.push("ellipsis");
+    out.push(sorted[i]);
+  }
+  return out;
+}
+
+export function PageNav({ page, pages, total, pageHref, label, locale = "zh", compact = false }: {
+  page: number;
+  pages: number;
+  total?: number;
+  pageHref: (target: number) => string;
+  label?: string;
+  locale?: Locale;
+  compact?: boolean;
+}) {
   const t = getMessages(locale);
-  const pages = Math.max(1, Math.ceil(pagination.total / pagination.pageSize));
-  const page = pagination.page;
-  const btnClass = "inline-flex min-h-9 items-center border border-line bg-surface px-3 py-1.5 font-medium text-foreground transition hover:border-accent hover:text-accent";
-  return <nav aria-label={label ?? t.common.archivePagination} className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-4 text-xs">
-    <p className="font-mono text-muted">{t.common.paginationSummary(formatNumber(pagination.total, locale), page, pages)}</p>
-    <div className="flex flex-wrap gap-2">
-      {page > 1 && <Link className={btnClass} href={catalogHref(path, { ...query, [pageKey]: 1 })}>{t.common.firstPage}</Link>}
-      {page > 1 && <Link rel="prev" className={btnClass} href={catalogHref(path, { ...query, [pageKey]: page - 1 })}>{t.common.prevPage}</Link>}
-      {page < pages && <Link rel="next" className={btnClass} href={catalogHref(path, { ...query, [pageKey]: page + 1 })}>{t.common.nextPage}</Link>}
-    </div>
+  if (pages <= 1 && page <= 1 && total === undefined) return null;
+  const items = pageWindow(Math.min(page, pages), pages);
+  const btnClass = "inline-flex min-h-9 items-center justify-center border border-line bg-surface px-3 py-1.5 font-medium text-foreground transition hover:border-accent hover:text-accent";
+  const numClass = "inline-flex min-h-9 min-w-9 items-center justify-center border border-line bg-surface px-2.5 py-1.5 font-mono text-xs font-medium text-foreground tabular-nums transition hover:border-accent hover:text-accent";
+  return <nav aria-label={label ?? t.common.archivePagination} className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-xs">
+    <p className="font-mono text-muted">{total !== undefined ? t.common.paginationSummary(formatNumber(total, locale), page, pages) : t.common.pageOf(page, pages)}</p>
+    {pages > 1 && <div className="flex flex-wrap items-center gap-1.5">
+      {page > 1 && <Link rel="prev" className={btnClass} href={pageHref(page - 1)}>{t.common.prevPage}</Link>}
+      {!compact && <div className="hidden items-center gap-1.5 sm:flex">
+        {items.map((item, idx) => item === "ellipsis"
+          ? <span key={`e-${idx}`} aria-hidden="true" className="px-1 font-mono text-muted">…</span>
+          : item === page
+            ? <span key={item} aria-current="page" className="inline-flex min-h-9 min-w-9 items-center justify-center border border-accent bg-accent px-2.5 py-1.5 font-mono text-xs font-semibold text-white tabular-nums">{item}</span>
+            : <Link key={item} aria-label={t.common.pageNumberAria(item)} className={numClass} href={pageHref(item)}>{item}</Link>)}
+      </div>}
+      {page < pages && <Link rel="next" className={btnClass} href={pageHref(page + 1)}>{t.common.nextPage}</Link>}
+    </div>}
   </nav>;
+}
+
+export function CatalogPagination({ pagination, path, query, pageKey = "page", label, locale = "zh" }: { pagination: PaginationData; path: CatalogPath; query: UrlQuery; pageKey?: "page" | "groupPage"; label?: string; locale?: Locale }) {
+  const pages = Math.max(1, Math.ceil(pagination.total / pagination.pageSize));
+  return <PageNav
+    page={pagination.page}
+    pages={pages}
+    total={pagination.total}
+    compact={pageKey === "groupPage"}
+    pageHref={target => catalogHref(path, { ...query, [pageKey]: target })}
+    label={label}
+    locale={locale}
+  />;
 }
 
 export function EntryActivity({ entries, admin = false, empty, locale = "zh" }: { entries: CatalogEntry[]; admin?: boolean; empty: string; locale?: Locale }) {

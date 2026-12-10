@@ -1,10 +1,9 @@
-import Link from "next/link";
 import type { Metadata } from "next";
 import { ApiError } from "@/lib/api/client";
 import { CatalogQueryError, getCatalogEntries, getCatalogOverview, readCatalogQuery, type SearchParams } from "@/lib/api/catalog";
 import { Unavailable } from "@/components/archive";
 import { Breadcrumbs } from "@/components/breadcrumbs";
-import { CatalogFilters, CatalogPagination, CatalogTable, DataNote, InvalidQuery, PageHeader, StatusSummary } from "@/components/catalog/ui";
+import { ActiveFilterChips, CatalogFilters, CatalogPagination, CatalogTable, DataNote, InvalidQuery, PageHeader, StatusSummary } from "@/components/catalog/ui";
 import { jsonLd, pageMetadata, siteOrigin } from "@/lib/seo";
 import { collectionPageSchema } from "@/lib/schema";
 import { formatNumber } from "@/lib/i18n/config";
@@ -14,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<SearchParams> }): Promise<Metadata> {
   const [params, { locale, t }] = await Promise.all([searchParams, getServerI18n()]);
-  const filtered = Boolean(params.status || params.person || params.source || params.missing || params.sort || (params.page && params.page !== "1"));
+  const filtered = Boolean(params.q || params.status || params.person || params.source || params.missing || params.sort || (params.page && params.page !== "1"));
   return pageMetadata({
     title: t.recovery.metaTitle,
     description: t.recovery.metaDesc,
@@ -61,7 +60,7 @@ export default async function RecoveryPage({ searchParams }: { searchParams: Pro
         <h2 id="recovery-list" className="font-serif text-xl font-bold">{t.recovery.listHeading}</h2>
         <span className="font-mono text-xs text-muted">{t.recovery.matchedCount(formatNumber(entries.pagination.total, locale))}</span>
       </div>
-      {(query.person || query.source || query.missing) && <p className="mb-4 text-xs leading-6 text-muted [overflow-wrap:anywhere]">{t.catalog.currentScope}{[query.person && t.catalog.personIdLabel(query.person), query.source && t.catalog.sourceLabel(query.source), query.missing === "author" && t.catalog.missingAuthor, query.missing === "source" && t.catalog.missingSource].filter(Boolean).join(" · ")}<Link href="/recovery" className="archive-link ml-3">{t.catalog.clearAllFilters}</Link></p>}
+      <ActiveFilterChips path="/recovery" query={query} locale={locale} />
       <CatalogFilters path="/recovery" query={query} locale={locale} />
       <CatalogTable entries={entries.data} caption={t.recovery.tableCaption} locale={locale} />
       <CatalogPagination pagination={entries.pagination} path="/recovery" query={query} label={t.recovery.paginationAria} locale={locale} />

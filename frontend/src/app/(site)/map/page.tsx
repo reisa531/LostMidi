@@ -5,6 +5,7 @@ import { CatalogQueryError, catalogHref, getCatalogEntries, getCatalogGroups, ma
 import { Unavailable } from "@/components/archive";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { CatalogFilters, CatalogPagination, CatalogTable, DataNote, EmptyState, InvalidQuery, PageHeader } from "@/components/catalog/ui";
+import { MapGroupList } from "@/components/map-group-list";
 import { getPersonById } from "@/lib/api/person";
 import { jsonLd, pageMetadata, siteOrigin } from "@/lib/seo";
 import { collectionPageSchema } from "@/lib/schema";
@@ -71,13 +72,17 @@ export default async function MapPage({ searchParams }: { searchParams: Promise<
     <div className="map-browser">
       <section className="group-index" aria-labelledby="group-summary">
         <header><h2 id="group-summary">{query.by === "author" ? t.map.authorIndex : t.map.sourceIndex}</h2><span className="font-mono">{t.map.groupsCount(formatNumber(groups.pagination.total, locale))}</span></header>
-        {groups.data.length ? <ul>{groups.data.map(group => {
+        {groups.data.length ? <MapGroupList items={groups.data.map(group => {
           const active = selected && (group.key === "" ? query.missing === query.by : group.key === query.group);
           const href = catalogHref("/map", { ...query, group: group.key || undefined, missing: group.key === "" ? query.by : undefined, page: undefined });
-          return <li key={group.key}><Link href={`${href}#group-entries`} aria-current={active ? "true" : undefined}>
-            <strong>{group.label}</strong><span>{t.map.groupStats(group.entries, group.with_files, group.downloadable)}</span>
-          </Link></li>;
-        })}</ul> : <EmptyState locale={locale} title={t.map.emptyGroupsTitle} description={t.map.emptyGroupsDesc} />}
+          return {
+            key: group.key,
+            label: group.label,
+            href: `${href}#group-entries`,
+            active,
+            statsText: t.map.groupStats(group.entries, group.with_files, group.downloadable),
+          };
+        })} /> : <EmptyState locale={locale} title={t.map.emptyGroupsTitle} description={t.map.emptyGroupsDesc} />}
         <CatalogPagination pagination={groups.pagination} path="/map" query={query} pageKey="groupPage" label={t.map.groupPaginationAria} locale={locale} />
         <details className="mt-4 border-t border-line pt-3 text-xs leading-6 text-muted"><summary className="font-medium text-foreground">{t.map.statsNoteSummary}</summary><p className="mt-1.5">{t.map.statsNoteBody}</p><DataNote locale={locale} /></details>
       </section>

@@ -4,8 +4,8 @@ import { SiteNavigation } from "@/components/site-navigation";
 import { ArchiveMark } from "@/components/archive-brand";
 import { CookieDetails } from "@/components/cookie-notice";
 import { LanguageSwitcher } from "@/components/i18n-provider";
+import { BackToTop } from "@/components/back-to-top";
 import { getServerI18n } from "@/lib/i18n/server";
-
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const [installed, { t }] = await Promise.all([requireInstallation(), getServerI18n()]);
   const site = installed ?? await installedSite();
@@ -65,5 +65,6 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         </div>
       </div>
     </footer>
+    <BackToTop />
   </div>;
 }

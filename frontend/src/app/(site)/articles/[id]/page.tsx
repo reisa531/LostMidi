@@ -7,6 +7,7 @@ import { ApiError } from "@/lib/api/client";
 import { Markdown, markdownHeadings, markdownSummary } from "@/components/markdown";
 import { Unavailable } from "@/components/archive";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { RecordToc } from "@/components/record-toc";
 import { absoluteUrl, jsonLd, siteOrigin } from "@/lib/seo";
 import { articleSchema, type Crumb } from "@/lib/schema";
 import { installedSite } from "@/lib/install/state";
@@ -76,11 +77,15 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
       <p className="font-mono text-xs text-muted">{article.author_username} · {t.articles.updatedOn(article.updated_at.slice(0, 10))}</p>
     </header>
     <div className="record-grid">
-      <nav className="record-index" aria-label={t.articles.tocAria}><p>{t.midiDetail.tocHeading}</p>
-        {headings.map(item => <a key={item.id} href={`#${item.id}`}>{item.title}</a>)}
-        <a href="#article-works">{t.articles.linkedMidis}</a>
-        {article.people.length > 0 && <a href="#article-people">{t.articles.linkedPeople}</a>}
-      </nav>
+      <RecordToc
+        heading={t.midiDetail.tocHeading}
+        ariaLabel={t.articles.tocAria}
+        items={[
+          ...headings.map(item => ({ id: item.id, label: item.title })),
+          { id: "article-works", label: t.articles.linkedMidis },
+          ...(article.people.length > 0 ? [{ id: "article-people", label: t.articles.linkedPeople }] : []),
+        ]}
+      />
       <div className="record-body">
         <Markdown source={article.body_markdown} />
         <section id="article-works" className="mt-12 border-t border-line pt-7">
