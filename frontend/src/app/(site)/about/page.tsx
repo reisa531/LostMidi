@@ -53,8 +53,8 @@ export default async function AboutPage() {
       <p>发现署名、年代、来源或授权记录有误，欢迎联系管理员。请附上可核对的材料，例如原始网址、网页快照、文件校验值或游戏包凭证。</p>
     </Section>
     <Section title="如何引用" id="archive-cite">
-      <p className="text-muted">每个条目均有稳定公开编号，每个文件均登记 SHA-256 校验值，引用时请附上访问地址与访问日期：</p>
-      <p className="border border-line border-l-4 border-l-accent bg-surface px-4 py-3 font-mono text-xs shadow-xs [overflow-wrap:anywhere]">{`${origin ?? "https://站点域名"}/midis/作品-slug`}<span className="text-muted">{`（档案编号 #123 · 访问日期 YYYY-MM-DD）`}</span></p>
+      <p>从 <Link href="/midis" className="archive-link">MIDI 档案</Link> 打开作品，在「引用本条目」复制永久链接。即使作品网址改名，永久链接也会打开当前条目。</p>
+      <p className="border border-line border-l-4 border-l-accent bg-surface px-4 py-3 font-mono text-xs shadow-xs [overflow-wrap:anywhere]">Lost MIDI Archive，〈作品标题〉，档案编号 #123，永久链接，访问于 YYYY-MM-DD。</p>
       <p>引用条目不代表取得作品本身的使用许可；文件能否下载或再分发，以该条目的权利信息与对应许可为准。引用时建议一并注明所用来源条目，便于他人复核依据。</p>
     </Section>
     <section id="join" aria-labelledby="join-title" className="scroll-mt-20 border-t border-line py-10">

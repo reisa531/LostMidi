@@ -1,5 +1,7 @@
 # Lost MIDI Archive
 
+Browse the live [Lost MIDI Archive](https://lostmidi.dzhes.app/) and see the [citation guidance](https://lostmidi.dzhes.app/about#archive-cite) for stable record links.
+
 一个关于早期网络 MIDI 的数字档案与网络考古项目。记录作品、人物、历史来源和寻回过程，让文件与它的来历一起保存。当前代码包含公开查询 REST API、服务端渲染页面、一次性安装与站点配置、管理员后台和档案管理。音乐文件可选择是否开放访客下载；未开放的文件保存在受保护的数据库中。历史来源可标注类型、人工可信度和核验时间，并管理受鉴权保护的证据附件。
 
 这是学习项目：优先选择清楚、正确、能测试的实现。仓库保留原有 [GPLv3 LICENSE](LICENSE)。示例完全虚构，不包含真实音乐或可下载的 MIDI。

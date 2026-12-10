@@ -13,6 +13,7 @@ import { Suspense } from "react";
 import { RelatedArticlesFor } from "@/components/related-articles";
 import { RelatedEntries } from "@/components/related-entries";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { CitationLink } from "@/components/citation-link";
 import { absoluteUrl, jsonLd, siteOrigin } from "@/lib/seo";
 import { musicCompositionSchema, type Crumb } from "@/lib/schema";
 import { extractMidiFileMetadata } from "@/lib/midi-file-metadata";
@@ -63,6 +64,7 @@ export default async function MidiDetailPage({ params }: { params: Promise<{ slu
   }
   if (slug !== detail.entry.slug) redirect(`/midis/${detail.entry.slug}`);
   const { entry, historical_sources, recovery_events, files } = detail;
+  const citationPath = `/midis/by-id/${entry.public_id}`;
   const fileMetadata = extractMidiFileMetadata(entry.description ?? "");
   const credits = detail.credits.filter(credit => credit.role !== "contributor");
   const authors = new Map(detail.people.map(person => [person.id, person]));
@@ -111,6 +113,7 @@ export default async function MidiDetailPage({ params }: { params: Promise<{ slu
         <a href="#record-recovery">寻回记录</a>
         <a href="#record-files">文件信息</a>
         <a href="#record-rights">权利信息</a>
+        <a href="#record-cite">引用本条目</a>
       </nav>
       <div className="record-body">
         {fileMetadata.description ? <Markdown source={fileMetadata.description} className="mb-9" /> : <p className="mb-9 text-muted">尚无描述。</p>}
@@ -143,6 +146,10 @@ export default async function MidiDetailPage({ params }: { params: Promise<{ slu
           <div><dt className="text-xs text-muted">许可证</dt><dd className="mt-1">{entry.license ?? "尚未确认"}</dd></div>
           <div><dt className="text-xs text-muted">权利人</dt><dd className="mt-1">{entry.rights_holder ?? "尚未确认"}</dd></div>
         </dl></Section>
+        <Section id="record-cite" title="引用本条目">
+          <CitationLink href={absoluteUrl(citationPath) ?? citationPath} />
+          <p className="text-muted">引用时请注明作品标题、档案编号 #{entry.id} 和访问日期。</p>
+        </Section>
         <Suspense fallback={<p className="border-t border-line pt-5 text-sm text-muted">正在加载相关档案…</p>}>
           <RelatedEntries sources={sourceNames} person={composer ? { id: composer.person_id, name: composer.display_name } : undefined} excludeSlug={entry.slug} />
         </Suspense>
