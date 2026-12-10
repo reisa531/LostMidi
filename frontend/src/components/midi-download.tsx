@@ -3,13 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { fetchStaffFile, type StaffFile } from "@/lib/staff-file";
+import { useI18n } from "@/components/i18n-provider";
 
-const errorMessages: Record<number, string> = {
-  403: "此文件尚未确认公开分发，或档案限制分发、仅公开资料，暂不提供下载。请通过联系我们说明用途。",
-  404: "档案或文件不存在，可能已移除，请刷新页面重试。",
-  503: "下载服务暂不可用，请稍后重试。",
-  504: "下载请求超时，请稍后重试。",
-};
 
 type DownloadState = { kind: "idle" | "loading" | "success" | "error"; message: string };
 
@@ -19,6 +14,7 @@ type DownloadProps = { slug: string } & (DownloadFile | {
 });
 
 export function MidiDownload(props: DownloadProps) {
+  const { t } = useI18n();
   const { slug } = props;
   const catalog = "loadFiles" in props;
   const [versions, setVersions] = useState<DownloadFile[]>([]);
@@ -40,9 +36,9 @@ export function MidiDownload(props: DownloadProps) {
     if (inFlight.current) return;
     const controller = new AbortController();
     inFlight.current = controller;
-    setState({ kind: "loading", message: "正在获取文件，请稍候。" });
+    setState({ kind: "loading", message: t.catalog.downloadLoading });
     let timedOut = false;
-    let failureMessage = "下载失败，请检查网络后重试。";
+    let failureMessage = t.catalog.downloadFailed;
     const timer = window.setTimeout(() => { timedOut = true; controller.abort(); }, 120_000);
     try {
       let file: DownloadFile;
@@ -50,13 +46,13 @@ export function MidiDownload(props: DownloadProps) {
         const options = versions.length ? versions : await props.loadFiles(controller.signal);
         controller.signal.throwIfAborted();
         if (!options.length) {
-          setState({ kind: "error", message: "暂无下载" });
+          setState({ kind: "error", message: t.catalog.noDownload });
           return;
         }
         if (options.length > 1 && !selected) {
           setVersions(options);
           setSelected(options[0].id);
-          setState({ kind: "idle", message: "请选择文件版本。" });
+          setState({ kind: "idle", message: t.catalog.selectVersion });
           return;
         }
         file = options.find(option => option.id === selected) ?? options[0];
@@ -66,14 +62,14 @@ export function MidiDownload(props: DownloadProps) {
       const { id, filename, staffFile } = file;
       let blob: Blob;
       if (staffFile) {
-        failureMessage = "未能取得已核验的文件，请确认登录状态后重试。";
+        failureMessage = t.catalog.downloadStaffFailed;
         blob = await fetchStaffFile(staffFile, controller.signal);
       } else {
         const response = await fetch(`/api/midis/${encodeURIComponent(slug)}/files/${encodeURIComponent(id)}/download`, {
           cache: "no-store", credentials: "omit", redirect: "error", signal: controller.signal,
           headers: { Accept: "application/octet-stream" },
         });
-        failureMessage = errorMessages[response.status] ?? "下载服务返回无效文件，请稍后重试。";
+        failureMessage = t.catalog.downloadErrors[response.status] ?? t.catalog.downloadInvalid;
         const lengthHeader = response.headers.get("Content-Length");
         const length = Number(lengthHeader);
         if (response.status !== 200 || response.headers.get("Content-Type")?.toLowerCase() !== "application/octet-stream"
@@ -96,10 +92,10 @@ export function MidiDownload(props: DownloadProps) {
       link.hidden = true;
       document.body.appendChild(link);
       try { link.click(); } finally { link.remove(); }
-      setState({ kind: "success", message: "下载已开始，请查看浏览器下载列表。" });
+      setState({ kind: "success", message: t.catalog.downloadSuccess });
     } catch {
       if (inFlight.current === controller) {
-        setState({ kind: "error", message: timedOut ? errorMessages[504] : failureMessage });
+        setState({ kind: "error", message: timedOut ? t.catalog.downloadErrors[504] : failureMessage });
       }
     } finally {
       window.clearTimeout(timer);
@@ -109,7 +105,7 @@ export function MidiDownload(props: DownloadProps) {
   }
 
   return <div className={catalog ? "min-w-0" : "mt-5 min-w-0 space-y-2"}>
-    {catalog && versions.length > 1 && <select ref={versionPicker} aria-label={`${props.title}的文件版本`}
+    {catalog && versions.length > 1 && <select ref={versionPicker} aria-label={t.catalog.versionPickerAria(props.title)}
       onKeyDown={event => {
         if (event.key !== "Escape") return;
         setVersions([]);
@@ -122,11 +118,11 @@ export function MidiDownload(props: DownloadProps) {
       {versions.map(file => <option key={file.id} value={file.id}>{file.filename}</option>)}
     </select>}
     <button ref={downloadButton} type="button" onClick={download} disabled={state.kind === "loading"} aria-busy={state.kind === "loading"}
-      aria-label={catalog ? `下载：${props.title}` : `下载文件：${props.filename}`}
+      aria-label={catalog ? t.catalog.downloadAria(props.title) : t.catalog.downloadFileAria(props.filename)}
       className="w-full cursor-pointer rounded-sm border border-accent bg-accent px-4 py-2 text-sm text-white transition-opacity hover:opacity-90 disabled:cursor-wait disabled:opacity-60 sm:w-auto">
-      {state.kind === "loading" ? "正在下载…" : catalog ? "下载" : "下载文件"}
+      {state.kind === "loading" ? t.catalog.downloading : catalog ? t.catalog.download : t.catalog.downloadFile}
     </button>
     <p role={state.kind === "error" ? "alert" : "status"} aria-live={state.kind === "error" ? "assertive" : "polite"} aria-atomic="true" className={`${catalog && state.kind === "success" ? "sr-only" : ""} min-w-0 text-sm [overflow-wrap:anywhere] ${state.kind === "error" ? "text-red-800" : "text-muted"}`}>{state.message}</p>
-    {!catalog && state.kind === "error" && <p className="text-sm"><Link href="/about#contact" className="archive-link">联系我们申请获取</Link></p>}
+    {!catalog && state.kind === "error" && <p className="text-sm"><Link href="/about#contact" className="archive-link">{t.catalog.downloadContact}</Link></p>}
   </div>;
 }

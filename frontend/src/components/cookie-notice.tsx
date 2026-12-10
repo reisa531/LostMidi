@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Analytics } from "@vercel/analytics/next";
 import type { BeforeSendEvent } from "@vercel/analytics";
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useI18n } from "./i18n-provider";
 
 const cookie = "lostmidi_consent";
 const changed = "lostmidi:consent-change";
@@ -42,10 +43,12 @@ export const useCookiePreferences = () => useContext(Consent);
 
 export function CookieDetails() {
   const { openSettings } = useCookiePreferences();
-  return <button type="button" className="underline underline-offset-4" onClick={openSettings}>Cookie 设置</button>;
+  const { t } = useI18n();
+  return <button type="button" className="underline underline-offset-4" onClick={openSettings}>{t.cookie.settingsButton}</button>;
 }
 
 export function CookiePreferences({ children }: { children: ReactNode }) {
+  const { t } = useI18n();
   const saved = useSyncExternalStore(subscribe, receipt, () => "");
   const flags = saved.split(".")[1];
   const analytics = flags?.[0] === "1";
@@ -77,7 +80,7 @@ export function CookiePreferences({ children }: { children: ReactNode }) {
     document.cookie = cookie + "=" + value + "; Max-Age=" + lifetime + attrs;
     document.cookie = "lostmidi-cookie-notice=; Max-Age=0" + attrs;
     if (receipt() !== value && (choices.analytics || choices.video)) {
-      setError("浏览器未能保存偏好。可选功能仍然关闭。");
+      setError(t.cookie.saveError);
       return;
     }
     setError("");
@@ -96,28 +99,28 @@ export function CookiePreferences({ children }: { children: ReactNode }) {
     {analytics && <Analytics beforeSend={filterEvent} />}
     {!saved && !dismissed && <aside className="cookie-banner" aria-labelledby="cookie-heading">
       <div className="cookie-wrap"><div>
-        <h2 id="cookie-heading">关于本站的 Cookie</h2>
-        <p>LostMidi 用必要 Cookie 维持登录、记住你的选择。Vercel 访问统计和哔哩哔哩播放器由你决定是否启用。你可以随时在页脚更改选择。 <Link href="/privacy">Cookie 与隐私说明</Link></p>
+        <h2 id="cookie-heading">{t.cookie.bannerHeading}</h2>
+        <p>{t.cookie.bannerBody} <Link href="/privacy">{t.cookie.privacyLink}</Link></p>
       </div><div className="cookie-actions">
-        <button type="button" onClick={() => save(everything)}>全部接受</button>
-        <button type="button" onClick={() => save(necessary)}>全部拒绝</button>
-        <button type="button" onClick={openSettings}>自定义</button>
+        <button type="button" onClick={() => save(everything)}>{t.cookie.acceptAll}</button>
+        <button type="button" onClick={() => save(necessary)}>{t.cookie.rejectAll}</button>
+        <button type="button" onClick={openSettings}>{t.cookie.customize}</button>
       </div></div>
       {error && <p role="alert">{error}</p>}
     </aside>}
     <dialog ref={panel} className="cookie-panel" aria-labelledby="cookie-settings-title">
-      <h2 id="cookie-settings-title">Cookie 设置</h2>
-      <p>选好后点「保存选择」。你也可以只用必要功能浏览档案。</p>
-      <div className="cookie-option"><strong>必要功能</strong><span>始终开启</span><p>维持登录、保存隐私偏好，并在注册时完成安全验证。</p></div>
-      <label className="cookie-option"><strong>访问统计</strong><input type="checkbox" checked={draft.analytics} onChange={e => setDraft({ ...draft, analytics: e.target.checked })} />
-        <span className="cookie-desc">允许 Vercel 统计页面访问量。这项统计不使用统计 Cookie。</span></label>
-      <label className="cookie-option"><strong>外部视频</strong><input type="checkbox" checked={draft.video} onChange={e => setDraft({ ...draft, video: e.target.checked })} />
-        <span className="cookie-desc">允许使用哔哩哔哩播放器。点击视频后，浏览器才会连接哔哩哔哩。</span></label>
-      <Link href="/privacy" onClick={() => panel.current?.close()}>Cookie 与隐私说明</Link>
+      <h2 id="cookie-settings-title">{t.cookie.dialogTitle}</h2>
+      <p>{t.cookie.dialogIntro}</p>
+      <div className="cookie-option"><strong>{t.cookie.necessaryTitle}</strong><span>{t.cookie.necessaryAlways}</span><p>{t.cookie.necessaryDesc}</p></div>
+      <label className="cookie-option"><strong>{t.cookie.analyticsTitle}</strong><input type="checkbox" checked={draft.analytics} onChange={e => setDraft({ ...draft, analytics: e.target.checked })} />
+        <span className="cookie-desc">{t.cookie.analyticsDesc}</span></label>
+      <label className="cookie-option"><strong>{t.cookie.videoTitle}</strong><input type="checkbox" checked={draft.video} onChange={e => setDraft({ ...draft, video: e.target.checked })} />
+        <span className="cookie-desc">{t.cookie.videoDesc}</span></label>
+      <Link href="/privacy" onClick={() => panel.current?.close()}>{t.cookie.privacyLink}</Link>
       {error && <p role="alert">{error}</p>}
-      <div className="cookie-actions"><button type="button" onClick={() => save(draft)}>保存选择</button>
-        <button type="button" onClick={() => save(necessary)}>全部拒绝</button>
-        <button type="button" onClick={() => panel.current?.close()}>取消</button></div>
+      <div className="cookie-actions"><button type="button" onClick={() => save(draft)}>{t.cookie.save}</button>
+        <button type="button" onClick={() => save(necessary)}>{t.cookie.rejectAll}</button>
+        <button type="button" onClick={() => panel.current?.close()}>{t.cookie.cancel}</button></div>
     </dialog>
   </Consent.Provider>;
 }

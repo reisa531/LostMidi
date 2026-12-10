@@ -17,6 +17,7 @@ import { CitationLink } from "@/components/citation-link";
 import { absoluteUrl, jsonLd, siteOrigin } from "@/lib/seo";
 import { musicCompositionSchema, type Crumb } from "@/lib/schema";
 import { extractMidiFileMetadata } from "@/lib/midi-file-metadata";
+import { getServerI18n } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +44,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       twitter: { card: "summary_large_image", title, description },
     };
   } catch {
-    return { title: "档案详情", robots: { index: false, follow: false } };
+    const { t } = await getServerI18n();
+    return { title: t.midiDetail.fallbackMetaTitle, robots: { index: false, follow: false } };
   }
 }
 
@@ -53,7 +55,7 @@ function validHttpUrl(value: string | null): value is string {
 }
 
 export default async function MidiDetailPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
+  const [{ slug }, { locale, t }] = await Promise.all([params, getServerI18n()]);
   const stableId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(slug);
   if (!stableId && (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug.length > 160)) notFound();
   let detail;
@@ -86,74 +88,74 @@ export default async function MidiDetailPage({ params }: { params: Promise<{ slu
     sameAs: sourceUrls.length ? sourceUrls : undefined,
   });
   const crumbs: Crumb[] = [
-    { name: "首页", path: "/" },
-    { name: "MIDI 档案", path: "/midis" },
+    { name: t.common.home, path: "/" },
+    { name: t.catalog.title, path: "/midis" },
     { name: entry.title, path: `/midis/${detail.entry.slug}` },
   ];
   return <RecordAccess key={entry.id} kind="midis" id={String(entry.id)}><article className="record-page">
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structuredData) }} />
-    <Breadcrumbs items={crumbs} />
+    <Breadcrumbs items={crumbs} locale={locale} />
     <header className="record-header">
       <p className="eyebrow">ARCHIVE RECORD / #{entry.id}</p>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
         <h1 className="mb-4 mt-3 break-words font-serif text-4xl leading-tight">{entry.title}</h1>
-        <RecordEditLink href={`/admin/midis/${entry.id}/edit`} label="编辑 MIDI" />
+        <RecordEditLink href={`/admin/midis/${entry.id}/edit`} label={t.midiDetail.editMidi} />
       </div>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-        <Status status={entry.archive_status} />
-        <span className="font-mono text-xs text-muted">推测时间：{entry.estimated_date ? `约 ${entry.estimated_date}` : entry.estimated_year ? `约 ${entry.estimated_year} 年` : "不详"}</span>
-        <span className="font-mono text-xs text-muted">最后修订：{dateLabel(entry.updated_at)}</span>
+        <Status status={entry.archive_status} locale={locale} />
+        <span className="font-mono text-xs text-muted">{t.midiDetail.estimatedTime}{entry.estimated_date ? t.common.eraApproxDate(entry.estimated_date) : entry.estimated_year ? t.common.eraApproxYear(entry.estimated_year) : t.midiDetail.unknownShort}</span>
+        <span className="font-mono text-xs text-muted">{t.midiDetail.lastUpdated}{dateLabel(entry.updated_at, locale)}</span>
       </div>
     </header>
     <div className="record-grid">
-      <nav className="record-index" aria-label="本页目录"><p>本页目录</p>
-        <a href="#record-credits">人物与署名</a>
-        <a href="#record-contributors">档案贡献者</a>
-        <a href="#record-sources">来源</a>
-        <a href="#record-recovery">寻回记录</a>
-        <a href="#record-files">文件信息</a>
-        <a href="#record-rights">权利信息</a>
-        <a href="#record-cite">引用本条目</a>
+      <nav className="record-index" aria-label={t.midiDetail.tocAria}><p>{t.midiDetail.tocHeading}</p>
+        <a href="#record-credits">{t.midiDetail.credits}</a>
+        <a href="#record-contributors">{t.midiDetail.contributors}</a>
+        <a href="#record-sources">{t.midiDetail.sources}</a>
+        <a href="#record-recovery">{t.midiDetail.recovery}</a>
+        <a href="#record-files">{t.midiDetail.files}</a>
+        <a href="#record-rights">{t.midiDetail.rights}</a>
+        <a href="#record-cite">{t.midiDetail.cite}</a>
       </nav>
       <div className="record-body">
-        {fileMetadata.description ? <Markdown source={fileMetadata.description} className="mb-9" /> : <p className="mb-9 text-muted">尚无描述。</p>}
-        <Section id="record-credits" title="人物与署名">{credits.length ? <ul className="grid gap-3 sm:grid-cols-2">{credits.map(credit => {
+        {fileMetadata.description ? <Markdown source={fileMetadata.description} className="mb-9" /> : <p className="mb-9 text-muted">{t.midiDetail.noDescription}</p>}
+        <Section id="record-credits" title={t.midiDetail.credits}>{credits.length ? <ul className="grid gap-3 sm:grid-cols-2">{credits.map(credit => {
           const rights = authors.get(credit.person_id)?.profile.rights;
           return <li key={`${credit.person_id}-${credit.role}`} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border border-line bg-surface px-4 py-3 shadow-xs transition hover:border-accent">
-            <Link className="archive-link min-w-0 break-words font-serif text-base font-semibold" href={`/people/${authors.get(credit.person_id)?.public_id ?? credit.person_id}`}>{credit.display_name}</Link>
-            <span className="border border-line bg-wash/70 px-2 py-0.5 text-xs text-muted">{roleName(credit.role)}</span>
+            <Link className="archive-link min-w-0 break-words font-serif text-base font-semibold" href={personPath(credit.person_id)}>{credit.display_name}</Link>
+            <span className="border border-line bg-wash/70 px-2 py-0.5 text-xs text-muted">{roleName(credit.role, locale)}</span>
             {typeof rights === "string" && rights.trim() && <UsageTerms author={credit.display_name} terms={rights} />}
           </li>;
-        })}</ul> : <p className="text-muted">作者尚待考证。</p>}</Section>
-        <Section id="record-contributors" title="档案贡献者"><p className="text-muted">提交或完善本条目的后台用户。</p>{detail.contributors?.length ? <ul className="flex flex-wrap gap-2">{detail.contributors.map(username => <li key={username} className="border border-line bg-surface px-3 py-1 font-mono text-xs">{username}</li>)}</ul> : <p className="text-muted">暂无可核实的用户贡献记录。</p>}</Section>
-        <Section id="record-sources" title="来源">{historical_sources.length ? <><p className="text-xs text-muted">共 {historical_sources.length} 条线索；点击条目查看详情。</p><div className="space-y-3">{historical_sources.map(source => <details className="group min-w-0 border border-line bg-surface shadow-xs [overflow-wrap:anywhere]" key={source.id} open={historical_sources.length === 1}>
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-3.5 marker:hidden transition hover:bg-wash/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"><span className="min-w-0 font-semibold">{source.website_name}<span className="ml-3 font-mono text-xs font-normal text-muted">{dateLabel(source.first_seen_at)}{source.evidence_files?.length ? ` · ${source.evidence_files.length} 个附件` : ""}</span></span><span aria-hidden="true" className="shrink-0 text-accent transition-transform group-open:rotate-180">⌄</span></summary>
-          <div className="space-y-3 border-t border-line px-4 py-4"><p className="font-mono text-xs text-muted">首次记录 {dateLabel(source.first_seen_at)} · 最后记录 {dateLabel(source.last_seen_at)}</p>
-          <div className="flex flex-wrap gap-5"><ExternalSource url={source.original_url} label="原始网址" /><ExternalSource url={source.wayback_url} label="历史快照" /></div>
-          {source.notes ? <Markdown source={source.notes} /> : <p className="text-muted">暂无补充说明。</p>}
+        })}</ul> : <p className="text-muted">{t.common.authorPending}</p>}</Section>
+        <Section id="record-contributors" title={t.midiDetail.contributors}><p className="text-muted">{t.midiDetail.contributorsIntro}</p>{detail.contributors?.length ? <ul className="flex flex-wrap gap-2">{detail.contributors.map(username => <li key={username} className="border border-line bg-surface px-3 py-1 font-mono text-xs">{username}</li>)}</ul> : <p className="text-muted">{t.midiDetail.noContributors}</p>}</Section>
+        <Section id="record-sources" title={t.midiDetail.sources}>{historical_sources.length ? <><p className="text-xs text-muted">{t.midiDetail.sourcesCount(historical_sources.length)}</p><div className="space-y-3">{historical_sources.map(source => <details className="group min-w-0 border border-line bg-surface shadow-xs [overflow-wrap:anywhere]" key={source.id} open={historical_sources.length === 1}>
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-3.5 marker:hidden transition hover:bg-wash/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"><span className="min-w-0 font-semibold">{source.website_name}<span className="ml-3 font-mono text-xs font-normal text-muted">{dateLabel(source.first_seen_at, locale)}{source.evidence_files?.length ? t.midiDetail.attachmentsCount(source.evidence_files.length) : ""}</span></span><span aria-hidden="true" className="shrink-0 text-accent transition-transform group-open:rotate-180">⌄</span></summary>
+          <div className="space-y-3 border-t border-line px-4 py-4"><p className="font-mono text-xs text-muted">{t.midiDetail.firstLastSeen(dateLabel(source.first_seen_at, locale), dateLabel(source.last_seen_at, locale))}</p>
+          <div className="flex flex-wrap gap-5"><ExternalSource url={source.original_url} label={t.midiDetail.originalUrl} /><ExternalSource url={source.wayback_url} label={t.midiDetail.waybackUrl} /></div>
+          {source.notes ? <Markdown source={source.notes} /> : <p className="text-muted">{t.midiDetail.noSourceNotes}</p>}
           <EvidenceAttachments midiId={entry.id} files={source.evidence_files ?? []} /></div>
-        </details>)}</div></> : <p className="text-muted">尚未登记来源。</p>}</Section>
-        <Section id="record-recovery" title="寻回记录">{recovery_events.length ? recovery_events.map(event => <div className="min-w-0 border-l-3 border-accent/70 bg-surface/60 py-3 pl-5 pr-4 [overflow-wrap:anywhere]" key={event.id}>
-          <p className="mb-2 font-mono text-xs text-muted">{dateLabel(event.recovered_at)} · {event.recovered_by_name ?? "寻回人不详"}</p>
-          <Markdown source={event.story} /><div className="mt-3"><p className="text-xs font-medium text-muted">证据说明</p>{event.evidence ? <Markdown source={event.evidence} /> : <p className="text-muted">尚未补充</p>}</div>
+        </details>)}</div></> : <p className="text-muted">{t.midiDetail.noSources}</p>}</Section>
+        <Section id="record-recovery" title={t.midiDetail.recovery}>{recovery_events.length ? recovery_events.map(event => <div className="min-w-0 border-l-3 border-accent/70 bg-surface/60 py-3 pl-5 pr-4 [overflow-wrap:anywhere]" key={event.id}>
+          <p className="mb-2 font-mono text-xs text-muted">{dateLabel(event.recovered_at, locale)} · {event.recovered_by_name ?? t.midiDetail.finderUnknown}</p>
+          <Markdown source={event.story} /><div className="mt-3"><p className="text-xs font-medium text-muted">{t.midiDetail.evidenceNotes}</p>{event.evidence ? <Markdown source={event.evidence} /> : <p className="text-muted">{t.midiDetail.notAddedYet}</p>}</div>
           <div className="mt-4"><EvidenceAttachments midiId={entry.id} files={event.evidence_files ?? []} /></div>
-        </div>) : <p className="text-muted">尚无寻回记录。</p>}</Section>
+        </div>) : <p className="text-muted">{t.midiDetail.noRecovery}</p>}</Section>
         <MidiFileInformation slug={entry.slug} stored={files} metadata={fileMetadata.files}
           redistributionProhibited={Boolean(entry.description?.includes("《音乐利用規約》禁止未经许可的 MIDI 再分发"))} />
-        <Section id="record-rights" title="权利信息"><dl className="grid gap-4 border border-line bg-surface p-5 shadow-xs sm:grid-cols-2">
-          <div><dt className="text-xs text-muted">版权状态</dt><dd className="mt-1 font-medium">{copyrightLabel(entry.copyright_status)}</dd></div>
-          <div><dt className="text-xs text-muted">分发许可</dt><dd className="mt-1 font-medium">{distributionLabel(entry.distribution_permission)}</dd></div>
-          <div><dt className="text-xs text-muted">许可证</dt><dd className="mt-1">{entry.license ?? "尚未确认"}</dd></div>
-          <div><dt className="text-xs text-muted">权利人</dt><dd className="mt-1">{entry.rights_holder ?? "尚未确认"}</dd></div>
+        <Section id="record-rights" title={t.midiDetail.rights}><dl className="grid gap-4 border border-line bg-surface p-5 shadow-xs sm:grid-cols-2">
+          <div><dt className="text-xs text-muted">{t.midiDetail.copyrightStatus}</dt><dd className="mt-1 font-medium">{copyrightLabel(entry.copyright_status, locale)}</dd></div>
+          <div><dt className="text-xs text-muted">{t.midiDetail.distributionPermission}</dt><dd className="mt-1 font-medium">{distributionLabel(entry.distribution_permission, locale)}</dd></div>
+          <div><dt className="text-xs text-muted">{t.midiDetail.license}</dt><dd className="mt-1">{entry.license ?? t.midiDetail.unconfirmed}</dd></div>
+          <div><dt className="text-xs text-muted">{t.midiDetail.rightsHolder}</dt><dd className="mt-1">{entry.rights_holder ?? t.midiDetail.unconfirmed}</dd></div>
         </dl></Section>
-        <Section id="record-cite" title="引用本条目">
+        <Section id="record-cite" title={t.midiDetail.cite}>
           <CitationLink href={absoluteUrl(citationPath) ?? citationPath} />
-          <p className="text-muted">引用时请注明作品标题、档案编号 #{entry.id} 和访问日期。</p>
+          <p className="text-muted">{t.midiDetail.citeHint(String(entry.id))}</p>
         </Section>
-        <Suspense fallback={<p className="border-t border-line pt-5 text-sm text-muted">正在加载相关档案…</p>}>
+        <Suspense fallback={<p className="border-t border-line pt-5 text-sm text-muted">{t.midiDetail.loadingRelatedEntries}</p>}>
           <RelatedEntries sources={sourceNames} person={composer ? { id: composer.person_id, name: composer.display_name } : undefined} excludeSlug={entry.slug} />
         </Suspense>
-        <Suspense fallback={<p className="text-sm text-muted">正在加载相关文章…</p>}><RelatedArticlesFor kind="midi" id={detail.entry.public_id} /></Suspense>
+        <Suspense fallback={<p className="text-sm text-muted">{t.midiDetail.loadingRelatedArticles}</p>}><RelatedArticlesFor kind="midi" id={detail.entry.public_id} /></Suspense>
       </div>
     </div>
   </article></RecordAccess>;

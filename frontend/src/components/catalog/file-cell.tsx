@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { MidiDownload, type DownloadFile } from "@/components/midi-download";
 import type { StaffFile } from "@/lib/staff-file";
+import { useI18n } from "@/components/i18n-provider";
 
 const StaffAudio = createContext<ReadonlySet<string> | null>(null);
 
@@ -36,10 +37,11 @@ export function CatalogFileAccess({ children }: { children: ReactNode }) {
 
 type Props = { id: string; slug: string; title: string; hasFiles: boolean; hasPublicDownload: boolean };
 export function CatalogFileCell({ id, slug, title, hasFiles, hasPublicDownload }: Props) {
+  const { t } = useI18n();
   const staffAudio = useContext(StaffAudio);
   const staff = staffAudio !== null;
   if (!hasPublicDownload && !(staff && (hasFiles || staffAudio.has(id)))) {
-    return <span className="text-muted">暂无下载</span>;
+    return <span className="text-muted">{t.catalog.noDownload}</span>;
   }
 
   async function loadFiles(signal: AbortSignal): Promise<DownloadFile[]> {

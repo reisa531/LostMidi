@@ -3,6 +3,9 @@ import { installedSite } from "@/lib/install/state";
 import { browserOrigin } from "@/lib/install/config";
 import { siteOgImage } from "@/lib/seo";
 import { CookiePreferences } from "@/components/cookie-notice";
+import { LocaleProvider } from "@/components/i18n-provider";
+import { htmlLang, ogLocale } from "@/lib/i18n/config";
+import { getServerI18n } from "@/lib/i18n/server";
 import "./globals.css";
 
 export const viewport: Viewport = {
@@ -12,7 +15,7 @@ export const viewport: Viewport = {
 };
 
 export async function generateMetadata(): Promise<Metadata> {
-  const site = await installedSite();
+  const [site, { locale }] = await Promise.all([installedSite(), getServerI18n()]);
   const origin = browserOrigin(process.env.ADMIN_ORIGIN ?? "") ?? undefined;
   return {
     metadataBase: origin ? new URL(origin) : undefined,
@@ -28,7 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
       title: site.name,
       description: site.description,
       url: origin ?? undefined,
-      locale: "zh_CN",
+      locale: ogLocale(locale),
       images: siteOgImage(site.name),
     },
     twitter: {
@@ -51,9 +54,12 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="zh-CN"><body className="antialiased">
-    <a href="#main" className="sr-only fixed left-4 top-4 z-50 border border-foreground bg-surface px-4 py-2 text-sm font-medium text-foreground shadow-sm focus:not-sr-only">跳至正文</a>
-    <CookiePreferences>{children}</CookiePreferences>
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const { locale, t } = await getServerI18n();
+  return <html lang={htmlLang(locale)}><body className="antialiased">
+    <LocaleProvider locale={locale}>
+      <a href="#main" className="sr-only fixed left-4 top-4 z-50 border border-foreground bg-surface px-4 py-2 text-sm font-medium text-foreground shadow-sm focus:not-sr-only">{t.skipToMain}</a>
+      <CookiePreferences>{children}</CookiePreferences>
+    </LocaleProvider>
   </body></html>;
 }

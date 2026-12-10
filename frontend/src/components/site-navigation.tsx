@@ -4,24 +4,25 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { SearchMark } from "./archive-brand";
+import { LanguageSwitcher, useI18n } from "./i18n-provider";
 
-const catalog = [
-  { href: "/midis", label: "MIDI 目录" },
-  { href: "/people", label: "人物" },
-  { href: "/recovery", label: "寻回记录" },
-  { href: "/articles", label: "文章" },
-];
-
-const more = [
-  { href: "/", label: "首页" },
-  { href: "/overview", label: "档案总览" },
-  { href: "/map", label: "关系图谱" },
-  { href: "/about", label: "关于我们" },
-  { href: "/changelog", label: "更新日志" },
-  { href: "/privacy", label: "隐私与 Cookie" },
-];
 
 export function SiteNavigation() {
+  const { t } = useI18n();
+  const catalog = [
+    { href: "/midis", label: t.nav.midis },
+    { href: "/people", label: t.nav.people },
+    { href: "/recovery", label: t.nav.recovery },
+    { href: "/articles", label: t.nav.articles },
+  ];
+  const more = [
+    { href: "/", label: t.nav.home },
+    { href: "/overview", label: t.nav.overview },
+    { href: "/map", label: t.nav.map },
+    { href: "/about", label: t.nav.about },
+    { href: "/changelog", label: t.nav.changelog },
+    { href: "/privacy", label: t.nav.privacy },
+  ];
   const pathname = usePathname();
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -51,23 +52,26 @@ export function SiteNavigation() {
     aria-current={current(link.href) ? "page" : undefined} onClick={() => dialog.current?.close()}>{link.label}</Link>;
 
   return <div className="site-tools">
-    <nav className="desktop-links" aria-label="主导航">{catalog.map(item)}</nav>
-    <Link ref={searchLink} href="/search" aria-label="搜索档案" aria-keyshortcuts="/" className="nav-search" aria-current={current("/search") ? "page" : undefined}>
-      <SearchMark /><span>搜索</span><kbd aria-hidden="true">/</kbd>
+    <nav className="desktop-links" aria-label={t.nav.primaryAria}>{catalog.map(item)}</nav>
+    <LanguageSwitcher variant="header" />
+    <Link ref={searchLink} href="/search" aria-label={t.nav.searchAria} aria-keyshortcuts="/" className="nav-search" aria-current={current("/search") ? "page" : undefined}>
+      <SearchMark /><span>{t.nav.search}</span><kbd aria-hidden="true">/</kbd>
     </Link>
-    <button ref={trigger} type="button" className="menu-trigger" aria-label="打开导航菜单" aria-haspopup="dialog" aria-controls="site-menu"
+    <button ref={trigger} type="button" className="menu-trigger" aria-label={t.nav.openMenuAria} aria-haspopup="dialog" aria-controls="site-menu"
       onClick={() => { previousOverflow.current = document.body.style.overflow; document.body.style.overflow = "hidden"; dialog.current?.showModal(); }}>
-      <span aria-hidden="true" className="menu-lines" /><span>菜单</span>
+      <span aria-hidden="true" className="menu-lines" /><span>{t.nav.menu}</span>
     </button>
     <dialog id="site-menu" ref={dialog} aria-labelledby="site-menu-title" className="site-drawer"
       onClose={() => { restoreScrolling(); trigger.current?.focus(); }}
       onClick={event => { if (event.target === dialog.current) dialog.current.close(); }}>
       <div className="drawer-content">
-        <header><h2 id="site-menu-title">浏览档案</h2><button type="button" aria-label="关闭导航菜单" onClick={() => dialog.current?.close()}>×</button></header>
-        <p className="drawer-group-label">馆藏目录</p>
-        <nav aria-label="馆藏目录">{catalog.map(item)}{item({ href: "/search", label: "站内搜索" })}</nav>
-        <p className="drawer-group-label">更多页面</p>
-        <nav aria-label="更多页面">{more.map(item)}</nav>
+        <header><h2 id="site-menu-title">{t.nav.drawerTitle}</h2><button type="button" aria-label={t.nav.closeMenuAria} onClick={() => dialog.current?.close()}>×</button></header>
+        <p className="drawer-group-label">{t.nav.catalogGroup}</p>
+        <nav aria-label={t.nav.catalogGroup}>{catalog.map(item)}{item({ href: "/search", label: t.nav.siteSearch })}</nav>
+        <p className="drawer-group-label">{t.nav.moreGroup}</p>
+        <nav aria-label={t.nav.moreGroup}>{more.map(item)}</nav>
+        <p className="drawer-group-label">{t.nav.languageGroup}</p>
+        <LanguageSwitcher variant="drawer" />
       </div>
     </dialog>
   </div>;

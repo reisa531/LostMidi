@@ -7,32 +7,34 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { CatalogFilters, CatalogPagination, CatalogTable, InvalidQuery, PageHeader } from "@/components/catalog/ui";
 import { jsonLd, pageMetadata, siteOrigin } from "@/lib/seo";
 import { collectionPageSchema } from "@/lib/schema";
+import { formatNumber } from "@/lib/i18n/config";
+import { getServerI18n } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
-const description = "浏览全部早期网络 MIDI 作品目录，按归档状态、作者、历史来源与更新时间筛选，查看文件留存与下载权限。";
-
 export async function generateMetadata({ searchParams }: { searchParams: Promise<SearchParams> }): Promise<Metadata> {
-  const params = await searchParams;
+  const [params, { locale, t }] = await Promise.all([searchParams, getServerI18n()]);
   const filtered = Boolean(params.status || params.person || params.source || params.missing || params.sort || (params.page && params.page !== "1"));
   return pageMetadata({
-    title: "MIDI 档案目录",
-    description,
+    title: t.catalog.metaTitle,
+    description: t.catalog.metaDesc,
     path: "/midis",
-    keywords: ["MIDI 目录", "早期网络 MIDI", "MIDI 下载", "MIDI 档案", "数字音乐档案"],
+    keywords: ["MIDI", "Lost MIDI", "MIDI Archive", t.catalog.metaTitle],
     noIndex: filtered,
+    locale,
   });
 }
 
 export default async function MidiListPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const { locale, t } = await getServerI18n();
   let query;
   try { query = readCatalogQuery(await searchParams); } catch (error) {
-    if (error instanceof CatalogQueryError) return <InvalidQuery path="/midis" />;
+    if (error instanceof CatalogQueryError) return <InvalidQuery path="/midis" locale={locale} />;
     throw error;
   }
   let result;
   try { result = await getCatalogEntries(query); } catch (error) {
-    if (error instanceof ApiError) return <Unavailable />;
+    if (error instanceof ApiError) return <Unavailable locale={locale} />;
     throw error;
   }
   const grouped = query.person || query.source || query.missing;
@@ -40,31 +42,31 @@ export default async function MidiListPage({ searchParams }: { searchParams: Pro
   const structuredData = collectionPageSchema({
     origin,
     path: "/midis",
-    name: "MIDI 档案目录",
-    description,
+    name: t.catalog.metaTitle,
+    description: t.catalog.metaDesc,
     items: result.data.map(entry => ({ name: entry.title, path: `/midis/${entry.slug}` })),
   });
 
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structuredData) }} />
-    <Breadcrumbs items={[{ name: "首页", path: "/" }, { name: "MIDI 目录", path: "/midis" }]} />
-    <PageHeader eyebrow="CATALOG / MIDI" title="MIDI 档案" description="在同一目录浏览作品、署名与来源。按归档状态筛选，或从作者与来源分组继续查找。" />
+    <Breadcrumbs locale={locale} items={[{ name: t.common.home, path: "/" }, { name: t.nav.midis, path: "/midis" }]} />
+    <PageHeader eyebrow={t.catalog.eyebrow} title={t.catalog.title} description={t.catalog.description} />
     {grouped && <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border border-line border-l-4 border-l-accent bg-surface p-4 text-sm shadow-xs">
-      <p className="min-w-0 [overflow-wrap:anywhere]">当前范围：{[query.person && `人物 ID ${query.person}`, query.source && `来源「${query.source}」`, query.missing === "author" && "未署名", query.missing === "source" && "来源待补"].filter(Boolean).join(" · ")}</p>
-      <Link className="archive-link text-xs" href="/midis">清除所有筛选</Link>
+      <p className="min-w-0 [overflow-wrap:anywhere]">{t.catalog.currentScope}{[query.person && t.catalog.personIdLabel(query.person), query.source && t.catalog.sourceLabel(query.source), query.missing === "author" && t.catalog.missingAuthor, query.missing === "source" && t.catalog.missingSource].filter(Boolean).join(" · ")}</p>
+      <Link className="archive-link text-xs" href="/midis">{t.catalog.clearAllFilters}</Link>
     </div>}
     <div className="directory-grid">
       <aside className="directory-filters">
-        <h2>筛选目录</h2>
-        <CatalogFilters path="/midis" query={query} />
+        <h2>{t.catalog.filterHeading}</h2>
+        <CatalogFilters path="/midis" query={query} locale={locale} />
       </aside>
       <div className="min-w-0">
         <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-sm font-semibold">{grouped || query.status ? "筛选结果" : "全部作品"}</h2>
-          <p className="font-mono text-xs text-muted">{result.pagination.total.toLocaleString("zh-CN")} 条档案 · 按{query.sort === "title" ? "作品名称" : "最近更新"}排序</p>
+          <h2 className="text-sm font-semibold">{grouped || query.status ? t.catalog.filteredResults : t.catalog.allWorks}</h2>
+          <p className="font-mono text-xs text-muted">{t.catalog.countAndSort(formatNumber(result.pagination.total, locale), query.sort === "title")}</p>
         </div>
-        <CatalogTable entries={result.data} />
-        <CatalogPagination pagination={result.pagination} path="/midis" query={query} />
+        <CatalogTable entries={result.data} locale={locale} />
+        <CatalogPagination pagination={result.pagination} path="/midis" query={query} locale={locale} />
       </div>
     </div>
   </>;

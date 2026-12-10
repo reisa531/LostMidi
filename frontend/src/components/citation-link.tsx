@@ -1,8 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useI18n } from "@/components/i18n-provider";
 
 export function CitationLink({ href }: { href: string }) {
+  const { t } = useI18n();
   const link = useRef<HTMLAnchorElement>(null);
   const [message, setMessage] = useState("");
 
@@ -10,9 +12,9 @@ export function CitationLink({ href }: { href: string }) {
     if (!link.current) return;
     try {
       await navigator.clipboard.writeText(link.current.href);
-      setMessage("已复制永久链接");
+      setMessage(t.midiDetail.permalinkCopied);
     } catch {
-      setMessage("无法自动复制，请手动复制链接地址。");
+      setMessage(t.midiDetail.permalinkCopyFailed);
     }
   }
 
@@ -21,7 +23,7 @@ export function CitationLink({ href }: { href: string }) {
       <a className="archive-link" href={href} ref={link}>{href}</a>
     </p>
     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-      <button className="archive-link cursor-pointer" type="button" onClick={copyLink}>复制永久链接</button>
+      <button className="archive-link cursor-pointer" type="button" onClick={copyLink}>{t.midiDetail.copyPermalink}</button>
       <span className="text-xs text-muted" role="status">{message}</span>
     </div>
   </div>;

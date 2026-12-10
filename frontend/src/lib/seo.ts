@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { browserOrigin } from "./install/config";
+import { ogLocale, type Locale } from "./i18n/config";
 
 /** Validated absolute browser origin (HTTPS or localhost) used for canonical links, sitemaps and structured data. */
 export function siteOrigin(value = process.env.ADMIN_ORIGIN ?? ""): string | null {
@@ -35,8 +36,9 @@ export function pageMetadata(input: {
   ogAlt?: string;
   noIndex?: boolean;
   includeDefaultOgImage?: boolean;
+  locale?: Locale;
 }): Metadata {
-  const { title, description, path, keywords, ogAlt, noIndex = false, includeDefaultOgImage = true } = input;
+  const { title, description, path, keywords, ogAlt, noIndex = false, includeDefaultOgImage = true, locale = "zh" } = input;
   return {
     title,
     description,
@@ -46,7 +48,7 @@ export function pageMetadata(input: {
       type: "website",
       title,
       description,
-      locale: "zh_CN",
+      locale: ogLocale(locale),
       url: absoluteUrl(path) ?? path,
       images: includeDefaultOgImage ? siteOgImage(ogAlt ?? title) : undefined,
     },
